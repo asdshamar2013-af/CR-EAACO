@@ -1,0 +1,147 @@
+%% Computer Networks (Elsevier, ISSN 1389-1286) manuscript
+%% ---------------------------------------------------------------------------
+%% ONE source, TWO builds:
+%%   double column (default, matches the published article):
+%%       latexmk -pdf main.tex
+%%   single column double spaced (Elsevier first-submission review format):
+%%       pdflatex "\def\REVIEW{}\input{main}"
+%% Both are driven by scripts/build.py; do not maintain a second .tex.
+%% ---------------------------------------------------------------------------
+\ifdefined\REVIEW
+  \documentclass[preprint,review,12pt]{elsarticle}
+\else
+  \documentclass[a4paper,fleqn]{cas-dc}
+\fi
+\ifdefined\REVIEW\else\RenewDocumentCommand\printorcid{}{}\fi % no ORCIDs supplied: suppress the empty ORCID(s) footnote line
+
+% ---------------------------------------------------------------- packages ---
+\ifdefined\REVIEW
+  \biboptions{numbers,sort&compress}   % elsarticle loads natbib itself
+\else
+  \usepackage[numbers,sort&compress]{natbib}
+\fi
+\usepackage{amsmath,amssymb,amsthm,bm}
+\usepackage{booktabs,multirow,threeparttable,array,makecell}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,fit,arrows.meta}
+\usepackage{url}
+
+\ifdefined\REVIEW
+  \usepackage[hidelinks]{hyperref}
+  \usepackage{lineno}\linenumbers
+  \journal{Computer Networks}
+\fi
+
+% ------------------------------------------------------------------- theorem -
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{proposition}[theorem]{Proposition}
+
+% ------------------------------------------------------------------ notation -
+% Keep every reusable symbol here so notation stays consistent across sections.
+% Agreed at Stage 0; changing one of these must not require editing prose.
+\newcommand{\vect}[1]{\bm{#1}}          % vectors: bold lowercase
+\newcommand{\mat}[1]{\bm{\mathrm{#1}}}  % matrices: bold uppercase
+\newcommand{\set}[1]{\mathcal{#1}}      % sets: calligraphic
+\newcommand{\method}{CR-EAACO}          % <- the method acronym, from paper.yaml
+\newcommand{\methodlong}{Criticality- and Resilience-aware Enhanced Adaptive Ant Colony Optimisation}
+
+\newlength{\cwRWfirst}\setlength{\cwRWfirst}{4.0cm}
+\newlength{\cwRWcol}\setlength{\cwRWcol}{1.75cm}
+\newlength{\cwNotA}\setlength{\cwNotA}{1.55cm}
+\newlength{\cwNotB}\setlength{\cwNotB}{6.1cm}
+\begin{document}
+
+% =========================================================== FRONT MATTER ====
+% NOTE: the abstract sits OUTSIDE the class branch and appears exactly once.
+% cas-dc writes the abstract body verbatim to \jobname.abs and reads it back,
+% so \input{} inside it is printed literally. Keep the prose inline here.
+
+\ifdefined\REVIEW
+%% ---- elsarticle front matter (single column review build) -------------------
+\begin{frontmatter}
+\title{Protecting critical smart-grid traffic under controller failure: joint primary--backup assignment in multi-objective SDN controller placement}
+\author[aff1,aff2]{Ammar Abdulateef Hadi\corref{cor1}}
+\ead{ammar.a.hadi@src.edu.iq}
+\author[aff1,aff3]{Mohd Ezanee Rusli}
+\ead{ezanee@uniten.edu.my}
+\author[aff1,aff3]{Salman Yussof}
+\ead{salman@uniten.edu.my}
+\affiliation[aff1]{organization={College of Computing and Informatics, Universiti Tenaga Nasional},
+                   city={Kajang}, postcode={43000}, state={Selangor}, country={Malaysia}}
+\affiliation[aff2]{organization={Scientific Research Commission}, city={Baghdad}, country={Iraq}}
+\affiliation[aff3]{organization={Institute of Informatics and Computing in Energy, Universiti Tenaga Nasional},
+                   city={Kajang}, postcode={43000}, state={Selangor}, country={Malaysia}}
+\cortext[cor1]{Corresponding author.}
+\else
+% ---- CAS double column front matter (default build) ------------------------
+\shorttitle{Criticality- and failure-aware SDN controller placement for smart grids}
+\shortauthors{A.A. Hadi et al.}
+
+\title[mode=title]{Protecting critical smart-grid traffic under controller failure: joint primary--backup assignment in multi-objective SDN controller placement}
+
+\author[1,2]{Ammar Abdulateef Hadi}
+\cormark[1]
+\ead{ammar.a.hadi@src.edu.iq}
+\credit{Conceptualization, Methodology, Software, Investigation, Writing -- original draft}
+
+\author[1,3]{Mohd Ezanee Rusli}
+\credit{Supervision, Methodology, Writing -- review \& editing}
+
+\author[1,3]{Salman Yussof}
+\credit{Supervision, Validation, Writing -- review \& editing}
+
+\affiliation[1]{organization={College of Computing and Informatics, Universiti Tenaga Nasional},
+                city={Kajang}, postcode={43000}, state={Selangor}, country={Malaysia}}
+\affiliation[2]{organization={Scientific Research Commission}, city={Baghdad}, country={Iraq}}
+\affiliation[3]{organization={Institute of Informatics and Computing in Energy, Universiti Tenaga Nasional},
+                city={Kajang}, postcode={43000}, state={Selangor}, country={Malaysia}}
+
+\cortext[1]{Corresponding author.}
+\fi
+
+% ---- abstract: 180-250 words, ONE paragraph, no citations. Written LAST.
+% Six moves: setting -> tension -> proposal by name -> mechanism ->
+% what was implemented -> headline numbers with units.
+\begin{abstract}
+Smart-grid communication based on software-defined networking (SDN) depends on controllers whose failure can leave protection and distributed energy resource (DER) control traffic without an on-time controller. Existing placement methods either plan backup controllers with uniform switch weights and a single latency objective, or weight time-critical services but evaluate resilience only after placement. This paper presents \method{} (criticality- and resilience-aware enhanced adaptive ant colony optimisation), a multi-objective placement method in which every candidate placement is decoded into a capacitated, criticality-weighted primary assignment and a pre-planned backup assignment that respects class deadlines and the emergency capacity of every single-failure scenario. A multi-trail ant colony search optimises criticality-weighted latency, load imbalance, and the expected critical demand left unserved after a controller failure. A pre-registered blind study on ten power-system and backbone networks with two to nine controllers and 30 held-out seeds compares 22 methods against integer-programming references. Relative to latency-first enhanced adaptive ant colony optimisation (LA-EAACO) under its original objectives, \method{} reduces the expected unserved critical demand by 12.4\%, raises the hypervolume by 3.6\%, and increases the share of protection demand served after any single failure from 0.491 to 0.595. Among searches on the proposed model, it obtains 1.2--2.7\% lower criticality-weighted latency and a median gap of 0.78\% to the exact capacitated optimum, with no significant hypervolume difference. Post hoc, the method leaves 4.5--8.2\% less critical demand unserved than class-blind planned backups, and the gain persists under alternative settings. In ns-3 packet-level simulation, the post-failure criticality-weighted control delay falls from 77.7 to 50.7~ms.
+\end{abstract}
+
+\ifdefined\REVIEW
+\begin{keyword}
+Software-defined networking \sep Controller placement \sep Smart grid \sep Failure-aware assignment \sep Multi-objective optimisation \sep Ant colony optimisation
+\end{keyword}
+\end{frontmatter}
+\else
+\begin{keywords}
+Software-defined networking \sep Controller placement \sep Smart grid \sep Failure-aware assignment \sep Multi-objective optimisation \sep Ant colony optimisation
+\end{keywords}
+\maketitle
+\fi
+
+% ================================================================== BODY =====
+\input{sections/01-introduction}
+\input{sections/02-related-work}
+\input{sections/03-system-model}
+\input{sections/04-method}
+\input{sections/05-evaluation}
+\input{sections/06-discussion}
+\input{sections/07-conclusion}
+
+% =========================================================== BACK MATTER =====
+\input{sections/99-backmatter}
+
+\ifdefined\REVIEW
+  \bibliographystyle{elsarticle-num}
+\else
+  \bibliographystyle{model1-num-names}
+\fi
+\bibliography{refs}
+
+\end{document}

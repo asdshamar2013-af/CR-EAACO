@@ -1,0 +1,124 @@
+\section{\method{}: failure-planned decoding in a multi-trail ant colony search}\label{sec:method}
+
+\method{} solves problem~\eqref{eq:problem} by decomposition. A multi-trail ant colony search selects the placement $\set{S}$, and a deterministic decoder based on a linear-programming (LP) relaxation constructs the primary assignment $\vect{a}$ and the backup assignment $\vect{b}$ for every placement that the search proposes. The decoder is shared by all methods compared on the proposed model in Section~\ref{sec:eval}, so that differences between those methods reflect the placement search alone. This section describes the decoder, the search, constraint handling and final selection, and the computational cost.
+
+\subsection{Overview}\label{sec:overview}
+
+Fig.~\ref{fig:workflow} shows the workflow. The search maintains three pheromone trails over the candidate sites, one for each objective. In each iteration one trail is active. Sixteen ants each construct a placement from the active trail and a criticality-weighted heuristic, and a decoder-free proxy of the active objective selects the most promising of them. Only that placement is decoded and evaluated, and only this evaluation is counted against the evaluation budget. The evaluated solution updates the pheromone trails and a constrained Pareto archive. Every fifth iteration a local move around the best solution found so far replaces the construction step. At the end of the budget, a compromise solution is selected from the archive by a rule that is common to all methods.
+
+\begin{figure}[t]
+  \centering
+  \input{figures/fig2_workflow.tex}
+  \caption{Workflow of \method{}. Dashed boxes are not charged to the evaluation budget. The shaded boxes, the two decoder stages of Algorithm~\ref{alg:decoder} and the objective evaluation, are charged once per iteration. The decoder is shared by every method evaluated on the proposed model.}
+  \label{fig:workflow}
+\end{figure}
+
+\method{} is derived from the latency-first ant colony search LA-EAACO, which uses the same three-trail pheromone structure, load-adaptive evaporation, archive reinforcement, stagnation reset, and periodic local search. LA-EAACO evaluates a placement by nearest-controller assignment with load repair and optimises the unweighted mean primary latency, the load-imbalance index, and the mean distance to the second-nearest controller (Section~\ref{sec:eval}). \method{} retains that skeleton and its search parameters (heuristic exponent, pheromone bounds, and the local-search, reinforcement, and stagnation intervals) and changes four elements: the failure-planned decoder (Section~\ref{sec:decoder}), the criticality-weighted heuristic, the coverage-based initial solutions, and proxy pre-screening of constructed placements (Section~\ref{sec:search}). Each of the four is removed separately in the ablation study.
+
+\subsection{Failure-planned decoder}\label{sec:decoder}
+
+The decoder maps a placement $\set{S}$ to assignments $(\vect{a},\vect{b})$ in two stages (Algorithm~\ref{alg:decoder}). Its design follows from the structure of problem~\eqref{eq:problem}: for fixed $\set{S}$, $f_1$ and constraint~\eqref{eq:c-cap} depend only on $\vect{a}$, and $f_3$ and constraints \eqref{eq:c-backup}--\eqref{eq:c-bcap} depend on $\vect{b}$ given $\vect{a}$.
+
+\paragraph{Primary stage.} For fixed $\set{S}$, minimising $f_1$ subject to~\eqref{eq:c-primary} and~\eqref{eq:c-cap} is a capacitated assignment problem. The decoder solves its linear-programming relaxation, in which switch $i$ may split its demand across controllers with fractions $y_{ij}\in[0,1]$:
+\begin{align}
+  \min_{\vect{y}}\quad & \frac{1}{W}\sum_{i\in\set{V}}\sum_{j\in\set{S}}w_i\bar\lambda_i d_{ij}y_{ij} \label{eq:lp}\\
+  \text{s.t.}\quad & \textstyle\sum_{j\in\set{S}}y_{ij}=1, \quad \forall i\in\set{V}, \nonumber\\
+  & \textstyle\sum_{i\in\set{V}}\bar\lambda_i y_{ij}\le C^{\mathrm{n}}, \quad \forall j\in\set{S}. \nonumber
+\end{align}
+Problem~\eqref{eq:lp} is a transportation problem and is solved with the HiGHS solver \cite{huangfu2018parallelizing}. Each switch is then rounded to the controller that carries its largest fraction. Since a basic optimal solution has at most $n+K$ positive variables, at most $K$ switches are split, and rounding them can overload a controller. The decoder removes the overload by repeatedly moving the switch whose transfer to a controller with spare capacity increases the weighted cost least per unit of moved demand. If overload remains, the decoder rebuilds the assignment by first-fit decreasing (FFD): switches are taken in decreasing order of demand, and each is assigned to the cheapest controller that still has room. Finally, improving single-switch shifts and pairwise swaps between controllers are applied under the ceiling $C^{\mathrm{n}}$ until no move reduces $f_1$. If the ceiling is still violated after these steps, the overload is reported through $v$ in~\eqref{eq:cv} and the solution is infeasible.
+
+Weighting the cost in~\eqref{eq:lp} by $w_i\bar\lambda_i$ has a direct consequence when capacity binds: the switches displaced from their preferred controller are those with the smallest weighted cost of displacement, so that, other things being equal, monitoring switches are displaced before protection switches. A nearest-controller rule with repair, as used by LA-EAACO, displaces switches in an order that does not depend on their class.
+
+\paragraph{Backup stage.} Given $\vect{a}$, the decoder constructs $\vect{b}$ greedily in criticality order. Switches are processed in decreasing order of weight $w_i$, with ties broken by decreasing demand $\bar\lambda_i$ and then by index. For each switch, the controllers other than its primary are examined in increasing order of distance. The examination stops at the first controller beyond the switch's deadline $D_i$, since no later controller can satisfy~\eqref{eq:c-bdl}. The switch is assigned to the first controller $j$ that still has emergency capacity in the scenario where $a_i$ fails, that is, for which $L_j+e_{a_i j}+\bar\lambda_i\le C^{\mathrm{e}}$, where $e_{cj}$ is the demand already redirected to $j$ when $c$ fails. If no such controller exists, $b_i=\varnothing$.
+
+The emergency capacity is tracked per pair of failed controller and survivor, so that capacity reserved for one failure scenario remains available in the others, as constraint~\eqref{eq:c-bcap} requires. Processing in criticality order means that, when emergency capacity at the nearby survivors is insufficient for every redirected switch, the switches left without a backup are monitoring switches before DER switches, and DER switches before protection switches. The greedy rule does not minimise $f_3$ exactly for a given $\vect{a}$, but it guarantees that every backup it assigns satisfies~\eqref{eq:c-backup}--\eqref{eq:c-bcap}, and its result depends on $\set{S}$ in a way that the search can exploit.
+
+\begin{algorithm}[t]
+\caption{Failure-planned decoder: capacitated primary assignment and criticality-ordered backup assignment for a given placement}\label{alg:decoder}
+\small
+\KwIn{placement $\set{S}$; distances $d$; mean demands $\bar\lambda$; weights $w$; deadlines $D$; ceilings $C^{\mathrm{n}}, C^{\mathrm{e}}$}
+\KwOut{primary assignment $\vect{a}$; backup assignment $\vect{b}$}
+solve LP~\eqref{eq:lp}; $a_i\gets\arg\max_j y_{ij}$ for all $i$\;
+\While{some $L_j>C^{\mathrm{n}}$ and a feasible move exists}{
+  move the switch on an overloaded controller with the least cost increase per unit demand to a controller with room\;
+}
+\lIf{some $L_j>C^{\mathrm{n}}$}{rebuild $\vect{a}$ by first-fit decreasing on $\bar\lambda$}
+apply improving shifts and swaps under $C^{\mathrm{n}}$ until none remains\;
+$e_{cj}\gets0$ for all $c,j\in\set{S}$; $b_i\gets\varnothing$ for all $i$\;
+\ForEach{switch $i$ in order of decreasing $(w_i,\bar\lambda_i)$}{
+  \ForEach{$j\in\set{S}\setminus\{a_i\}$ in increasing order of $d_{ij}$}{
+    \lIf{$d_{ij}>D_i$}{\textbf{break}}
+    \If{$L_j+e_{a_i j}+\bar\lambda_i\le C^{\mathrm{e}}$}{
+      $b_i\gets j$; $e_{a_i j}\gets e_{a_i j}+\bar\lambda_i$; \textbf{break}\;
+    }
+  }
+}
+\Return{$\vect{a},\vect{b}$}\;
+\end{algorithm}
+
+\subsection{Multi-trail ant colony search}\label{sec:search}
+
+\paragraph{Encoding and heuristic.} Algorithm~\ref{alg:search} summarises the search. A solution is a set of $K$ distinct candidate sites. The heuristic desirability of candidate $j\in\set{M}$ is its criticality-weighted closeness,
+\begin{equation}
+  \eta_j \propto \Bigl(\frac{1}{W}\sum_{i\in\set{V}}w_i\bar\lambda_i d_{ij}\Bigr)^{-1}, \label{eq:heuristic}
+\end{equation}
+normalised to sum to one over $\set{M}$. Sites close to heavily weighted demand are therefore preferred; LA-EAACO uses the reciprocal of the unweighted mean distance instead.
+
+\paragraph{Pheromone trails and construction.} The search keeps three pheromone vectors $\vect{\tau}_1,\vect{\tau}_2,\vect{\tau}_3$ over $\set{M}$, initialised to one, where trail $\ell$ is associated with objective $f_\ell$. In iteration $r$ the active trail is $\ell=((r-1)\bmod 3)+1$. An ant constructs a placement by sampling $K$ distinct sites without replacement, with probability proportional to $\tau_{\ell j}\,\eta_j^{\beta}$ over the sites not yet chosen, where $\beta=2.4$.
+
+\paragraph{Proxy pre-screening.} Evaluating a placement requires the LP-based decoder, which dominates the cost of an iteration. \method{} therefore lets $A=16$ ants construct placements in each iteration and ranks them with a decoder-free proxy of the active objective. The proxy of $f_1$ is the criticality-weighted distance from each switch to its nearest site in the placement; the proxy of $f_2$ is the standard deviation of controller loads under nearest-site assignment of the mean demand; and the proxy of $f_3$ is the criticality-weighted fraction of demand with fewer than two sites within its deadline, which is a necessary condition for an on-time primary and an on-time backup. Only the placement with the best proxy value is decoded and evaluated. The proxies use distances and mean demands only and are computed in $O(nK)$ time per ant. They are not charged to the evaluation budget; their cost is included in the measured run times reported in Section~\ref{sec:eval}. The number of ants was selected on development seeds that are disjoint from the evaluation seeds.
+
+\paragraph{Pheromone update.} After each evaluation, the objectives of the evaluated solution are normalised as $z_1=f_1/\bar d$, $z_2=f_2/(\Lambda/K)$, and $z_3=4f_3$, where $\bar d$ is the mean pairwise path cost of the network and the factor $4$ equals the protection weight. All trails evaporate at a rate that adapts to the load imbalance of the current solution,
+\begin{equation}
+  \tau_{\ell' j}\gets(1-\varepsilon)\,\tau_{\ell' j},\qquad \varepsilon=0.05+0.35\min(1,z_2), \label{eq:evap}
+\end{equation}
+so that the colony forgets faster while it is producing unbalanced placements. The active trail then receives a deposit $1/\bigl(K(z_\ell+0.05)\bigr)$ on every site of the evaluated placement. Pheromone values are kept within $[0.05,5]$.
+
+\paragraph{Local search, reinforcement, and restart.} Every fifth iteration, the construction step is replaced by a local move: the solution with the best guidance score among all evaluated solutions is taken as the centre, one of its sites is chosen uniformly at random, and it is replaced by a site sampled from the active trail. The guidance score is the scalarisation
+\begin{equation}
+  g=0.40\,z_1+0.20\,z_2+0.30\,z_3+0.10\,z_4+10\,v, \label{eq:guidance}
+\end{equation}
+where $z_4$ is the 95th percentile of primary path costs divided by $\bar d$; it is used only to choose the centre of local moves and to detect stagnation. Every 100 iterations, the non-dominated solutions among the last 100 evaluations deposit a reinforcement of $0.10/(K\cdot n_{\mathrm{nd}})$ on all three trails, where $n_{\mathrm{nd}}$ is their number. If the best guidance score has not improved for 60 iterations, all trails are reset to one.
+
+\paragraph{Initial solutions.} The search is started from two deterministic placements, which are evaluated before the first ant is constructed. The first is a greedy criticality-weighted $K$-median: it starts from the site with the largest heuristic value and repeatedly adds the site that most reduces the weighted distance from switches to their nearest chosen site. The second is a greedy double-coverage placement: it repeatedly adds the site that brings the largest criticality-weighted demand to two sites within its deadline. The first favours $f_1$, the second $f_3$. LA-EAACO starts from an unweighted $K$-median and a farthest-point placement.
+
+\paragraph{Failure-guided swap (excluded variant).} A further local move was specified in the frozen protocol of Section~\ref{sec:eval}: it adds the site that brings the largest weighted demand of switches without a backup within their deadline, and removes the site whose removal increases the weighted nearest-site cost least. The variant with this move, denoted \method{}+FS (FS: failure-guided swap), was the pre-registered primary method. The blind study showed no benefit from the move (Section~\ref{sec:eval}), so it is not part of \method{}; results for both variants are reported.
+
+\begin{algorithm}[t]
+\caption{\method{} search with proxy pre-screening, pheromone update, local moves, and reinforcement}\label{alg:search}
+\small
+\KwIn{instance; number of controllers $K$; evaluation budget $B$; ants per iteration $A$}
+\KwOut{constrained Pareto archive $\set{P}$; selected solution}
+compute $\eta$ by~\eqref{eq:heuristic}; $\vect{\tau}_\ell\gets\mathbf{1}$ for $\ell=1,2,3$\;
+evaluate the weighted $K$-median and the double-coverage placements (Algorithm~\ref{alg:decoder}); update $\set{P}$\;
+$r\gets2$\;
+\While{fewer than $B$ evaluations have been used}{
+  $r\gets r+1$; $\ell\gets((r-1)\bmod 3)+1$\;
+  \eIf{$r\bmod 5=0$}{
+    $x\gets$ best solution by $g$ in~\eqref{eq:guidance}; replace one random site of $x$ by a site sampled from $\tau_\ell\eta^\beta$\;
+  }{
+    construct $A$ placements from $\tau_\ell\eta^\beta$; $x\gets$ the one with the best proxy of $f_\ell$\;
+  }
+  decode and evaluate $x$ (Algorithm~\ref{alg:decoder}); update $\set{P}$\;
+  evaporate all trails by~\eqref{eq:evap}; deposit on $\vect{\tau}_\ell$ at the sites of $x$\;
+  \lIf{$r\bmod100=0$}{reinforce all trails with the non-dominated solutions of the last 100 evaluations}
+  \lIf{no improvement of $g$ for 60 iterations}{$\vect{\tau}_\ell\gets\mathbf{1}$ for all $\ell$}
+}
+\Return{$\set{P}$ and the compromise solution of~\eqref{eq:compromise}}\;
+\end{algorithm}
+
+\subsection{Constraint handling and final selection}\label{sec:selection}
+
+Infeasible solutions, those with $v>0$, are evaluated and can guide the pheromone update, but they do not enter the archive once a feasible solution exists. The archive $\set{P}$ contains the non-dominated feasible solutions among all evaluated placements; if no feasible solution has been found, it contains the non-dominated solutions among those with the smallest violation. Constraint violation also enters the guidance score~\eqref{eq:guidance} with a large weight, so that local moves are centred on feasible solutions whenever one exists.
+
+A planning study needs a single placement, so one solution is selected from the archive. To keep the comparison independent of each method's own selection rule, every method in Section~\ref{sec:eval} uses the same rule. The objectives are divided by fixed per-instance scales $\vect{s}=(1.8\,\bar d,\ 0.5\,\Lambda,\ 1)$, and the selected solution is
+\begin{equation}
+  x^\ast=\arg\min_{x\in\set{P}}\ \Bigl(3\,\frac{f_1(x)}{s_1}+\frac{f_2(x)}{s_2}+2\,\frac{f_3(x)}{s_3}\Bigr), \label{eq:compromise}
+\end{equation}
+with ties broken by the lexicographic order of the placements. The same scales normalise the objective space for the hypervolume indicator in Section~\ref{sec:eval}, with reference point $(1,1,1)$.
+
+\subsection{Computational complexity}\label{sec:method-complexity}
+
+The cost of one decoder call is dominated by the LP~\eqref{eq:lp}, which has $nK$ variables and $n+K$ constraints and is solvable in polynomial time. The overload repair performs at most $4n$ moves of cost $O(nK)$ each, and each pass of the improvement phase costs $O(nK)$ for shifts and $O(n^2)$ for swaps, with at most 50 passes. The backup stage sorts the controllers for every switch in $O(nK\log K)$ time and checks at most $K-1$ controllers per switch. The objectives are evaluated in $O(nK+Tn)$ time. Memory is $O(nK+K^2)$ per decoder call in addition to the distance matrix of size $O(nm)$.
+
+Per iteration, the search constructs $A$ placements in $O(AKm)$ time and computes their proxies in $O(AnK)$ time, followed by one decoder call. A run with budget $B$ therefore costs $B$ decoder calls plus $O(BA(Km+nK))$ for construction and pre-screening; pheromone updates add $O(Bm)$. Measured run times per run are reported in Section~\ref{sec:eval}.

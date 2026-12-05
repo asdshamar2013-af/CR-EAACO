@@ -1,0 +1,63 @@
+[S1] Ren, L., Qin, Y., Wang, B., Zhang, P., Luh, P.B., Jin, R.: Enabling resilient microgrid through programmable network. IEEE Trans. Smart Grid 8(6), 2826–2836 (2017). https://doi.org/10.1109/TSG.2016.2589903
+[S2] Dong, X., Lin, H., Tan, R., Iyer, R.K., Kalbarczyk, Z.: Software-defined networking for smart grid resilience: opportunities and challenges. In: Proc. 1st ACM Workshop on Cyber-Physical System Security, pp. 61–68 (2015). https://doi.org/10.1145/2732198.2732203
+[S3] Tong, D., Dinavahi, V.: Dataplane based fast failover in SDN-enabled wide area measurement system of smart grid. IEEE Trans. Ind. Inform. 19(7), 8148–8158 (2023). https://doi.org/10.1109/TII.2022.3216568
+[S4] Velasquez, W., Moreira-Moreira, G.Z., Alvarez-Alvarado, M.S.: Smart grids empowered by software-defined network: a comprehensive review of advancements and challenges. IEEE Access 12, 63400–63416 (2024). https://doi.org/10.1109/ACCESS.2024.3396402
+[S5] Jakaria, A.H.M., Rahman, M.A., Gokhale, A.: Resiliency-aware deployment of SDN in smart grid SCADA: a formal synthesis model. IEEE Trans. Netw. Serv. Manag. 18(2), 1430–1444 (2021). https://doi.org/10.1109/TNSM.2021.3050148
+[S6] Keramati, M., Mozayani, N.: Neural network and meta-heuristic-based method for backup controller assignment in SDN-smart grid. Telecommun. Syst. 89, 5 (2026). https://doi.org/10.1007/s11235-025-01381-0
+[S7] Heller, B., Sherwood, R., McKeown, N.: The controller placement problem. In: Proc. 1st Workshop on Hot Topics in Software Defined Networks (HotSDN), pp. 7–12 (2012). https://doi.org/10.1145/2342441.2342444
+[S8] Das, T., Sridharan, V., Gurusamy, M.: A survey on controller placement in SDN. IEEE Commun. Surv. Tutor. 22(1), 472–503 (2020). https://doi.org/10.1109/COMST.2019.2935453
+[S9] Isong, B., Molose, R.R.S., Abu-Mahfouz, A.M., Dladlu, N.: Comprehensive review of SDN controller placement strategies. IEEE Access 8, 170070–170092 (2020). https://doi.org/10.1109/ACCESS.2020.3023974
+[S10] Tanha, M., Sajjadi, D., Ruby, R., Pan, J.: Capacity-aware and delay-guaranteed resilient controller placement for software-defined WANs. IEEE Trans. Netw. Serv. Manag. 15(3), 991–1005 (2018). https://doi.org/10.1109/TNSM.2018.2829661
+[S11] López-Ibáñez, M., Stützle, T.: The automatic design of multiobjective ant colony optimization algorithms. IEEE Trans. Evol. Comput. 16(6), 861–875 (2012). https://doi.org/10.1109/TEVC.2011.2182651
+[S12] Stützle, T., Hoos, H.H.: MAX–MIN ant system. Future Gener. Comput. Syst. 16(8), 889–914 (2000). https://doi.org/10.1016/S0167-739X(00)00043-1
+[S13] Zimmerman, R.D., Murillo-Sánchez, C.E., Thomas, R.J.: MATPOWER: steady-state operations, planning, and analysis tools for power systems research and education. IEEE Trans. Power Syst. 26(1), 12–19 (2011). https://doi.org/10.1109/TPWRS.2010.2051168
+[S14] Dorsch, N., Kurtz, F., Wietfeld, C.: Enabling hard service guarantees in software-defined smart grid infrastructures. Comput. Netw. 147, 112–131 (2018). https://doi.org/10.1016/j.comnet.2018.10.008
+[S15] Aydeger, A., Saputro, N., Akkaya, K., Uluagac, A.S.: SDN-enabled recovery for smart grid teleprotection applications in post-disaster scenarios. J. Netw. Comput. Appl. 138, 39–50 (2019). https://doi.org/10.1016/j.jnca.2019.04.011
+[S16] Agnew, D., Jr., Boamah, S., Mathieu, R., Cooper, A., McNair, J., Bretas, A.: Distributed software-defined network architecture for smart grid resilience to denial-of-service attacks. In: Proc. 2023 IEEE Power & Energy Society General Meeting (PESGM), pp. 1–5 (2023). https://doi.org/10.1109/PESGM52003.2023.10253421
+[S18] Wang, G., Zhao, Y., Huang, J., Wang, W.: The controller placement problem in software defined networking: a survey. IEEE Netw. 31(5), 21–27 (2017). https://doi.org/10.1109/MNET.2017.1600182
+[S19] Yao, G., Bi, J., Li, Y., Guo, L.: On the capacitated controller placement problem in software defined networks. IEEE Commun. Lett. 18(8), 1339–1342 (2014). https://doi.org/10.1109/LCOMM.2014.2332341
+[S20] Radam, N.S., Al-Janabi, S.T.F., Jasim, K.S.: Multi-controllers placement optimization in SDN by the hybrid HSA-PSO algorithm. Computers 11(7), 111 (2022). https://doi.org/10.3390/computers11070111
+[S21] Singh, G.D., Tripathi, V., Dumka, A., Rathore, R.S., Bajaj, M., Escorcia-Gutierrez, J., Aljehane, N.O., Blazek, V., Prokop, L.: A novel framework for capacitated SDN controller placement: balancing latency and reliability with PSO algorithm. Alex. Eng. J. 87, 77–92 (2024). https://doi.org/10.1016/j.aej.2023.12.018
+[S22] Hock, D., Hartmann, M., Gebert, S., Jarschel, M., Zinner, T., Tran-Gia, P.: Pareto-optimal resilient controller placement in SDN-based core networks. In: Proc. 25th International Teletraffic Congress (ITC), pp. 1–9 (2013). https://doi.org/10.1109/ITC.2013.6662939
+[S23] Fan, Y., Wang, L., Yuan, X.: Controller placements for latency minimization of both primary and backup paths in SDNs. Comput. Commun. 163, 35–50 (2020). https://doi.org/10.1016/j.comcom.2020.09.001
+[S24] Ibrahim, A.A.Z., Hashim, F., Sali, A., Noordin, N.K., Navaie, K., Fadul, S.M.E.: Reliability-aware swarm based multi-objective optimization for controller placement in distributed SDN architecture. Digit. Commun. Netw. 10(5), 1245–1257 (2024). https://doi.org/10.1016/j.dcan.2023.11.007
+[S25] Benoudifa, O., Ait Wakrime, A., Benaini, R.: Autonomous solution for controller placement problem of software-defined networking using MuZero based intelligent agents. J. King Saud Univ. Comput. Inf. Sci. 35, 101842 (2023). https://doi.org/10.1016/j.jksuci.2023.101842
+[S26] López-Ibáñez, M., Stützle, T.: An experimental analysis of design choices of multi-objective ant colony optimization algorithms. Swarm Intell. 6(3), 207–232 (2012). https://doi.org/10.1007/s11721-012-0070-7
+[S29] Ishibuchi, H., Imada, R., Setoguchi, Y., Nojima, Y.: How to specify a reference point in hypervolume calculation for fair performance comparison. Evol. Comput. 26(3), 411–440 (2018). https://doi.org/10.1162/evco_a_00226
+[S30] Wilcoxon, F.: Individual comparisons by ranking methods. Biom. Bull. 1(6), 80–83 (1945). https://doi.org/10.2307/3001968
+[S32] Kerby, D.S.: The simple difference formula: an approach to teaching nonparametric correlation. Compr. Psychol. 3, 11.IT.3.1 (2014). https://doi.org/10.2466/11.IT.3.1
+[S33] Holm, S.: A simple sequentially rejective multiple test procedure. Scand. J. Stat. 6(2), 65–70 (1979)
+[S35] Sapkota, B., Dawadi, B.R., Joshi, S.R.: Controller placement problem during SDN deployment in the ISP/Telco networks: a survey. Eng. Rep. 6(2), e12801 (2024). https://doi.org/10.1002/eng2.12801
+[S36] Mavrotas, G.: Effective implementation of the ε-constraint method in multi-objective mathematical programming problems. Appl. Math. Comput. 213(2), 455–465 (2009). https://doi.org/10.1016/j.amc.2009.03.037
+[R3] Keramati, M. and N. Mozayani. An intelligent controller assignment method for QOS and reliability improvement in SDN-smart grid. in 2024 20th CSI International Symposium on Artificial Intelligence and Signal Processing (AISP). 2024. IEEE.
+[R4] Jalili, A., et al., Multi criteria analysis of controller placement problem in software defined networks. Computer Communications, 2019. 133: p. 115-128.
+[R5] Singh, A.K., et al., Heuristic approaches for the reliable SDN controller placement problem. Transactions on Emerging Telecommunications Technologies, 2020. 31(2): p. e3761.
+[R6] Jalili, A., M. Keshtgari, and R. Akbari, Optimal controller placement in large scale software defined networks based on modified NSGA-II. Applied Intelligence, 2018. 48(9): p. 2809-2823.
+[R12] Zahmatkesh, A., C.-H. Lung, and T. Kunz, Controller placement in software-defined multihop wireless networks: Optimal solution and GA-based approximation. Mobile Networks and Applications, 2022. 27(3): p. 1311-1326.
+[R14] Adekoya, O. and A. Aneiba, An adapted nondominated sorting genetic algorithm III (NSGA-III) with repair-based operator for solving controller placement problem in software-defined wide area networks. IEEE Open Journal of the Communications Society, 2022. 3: p. 888-901.
+[R19] Frdiesa, M., A controller placement algorithm using ant colony optimization in software-defined network. International Journal of Wireless Information Networks, 2024. 31(2): p. 142-154.
+[R20] Li, C., K. Jiang, and Y. Luo, Dynamic placement of multiple controllers based on SDN and allocation of computational resources based on heuristic ant colony algorithm. Knowledge-Based Systems, 2022. 241: p. 108330.
+[R31] Gholamrezaei, R., G. Mirjalily, and S. Emadi, Reliable controller placement in software-defined networks using reliability covering graph and irregular cellular learning automata. International Journal of Communication Systems, 2022. 35(4): p. e5056.
+[R44] Sirjani, M.S., et al., Controller placement in software-defined networks using reinforcement learning and metaheuristics. Cluster Computing, 2025. 28(10): p. 660.
+[R50] Kazemian, M.M. and M. Mirabi, Controller placement in software defined networks using multi-objective antlion algorithm. The Journal of Supercomputing, 2022. 78(4): p. 5626-5649.
+[R51] firouz, N., et al., A Hybrid Multi-objective Algorithm for Imbalanced Controller Placement in Software-Defined Networks. Journal of Network and Systems Management, 2022. 30(3): p. 51.
+[R55] Mohanty, S. and B. Sahoo, Metaheuristic algorithms for capacitated controller placement in software defined networks considering failure resilience. Concurrency and Computation: Practice and Experience, 2024. 36(24): p. e8254.
+[R63] Farahi, R., et al., AP-DQN: A novel approach for controller placement in software-defined networks using deep reinforcement learning. Results in Engineering, 2026. 29: p. 109631.
+[R64] Chen, J., et al., MOOO-RDQN: A deep reinforcement learning based method for multi-objective optimization of controller placement and traffic monitoring in SDN. Journal of Network and Computer Applications, 2025. 242: p. 104253.
+[D2] Cokic, M. and I. Seskar, Software defined network management for dynamic smart GRID traffic. Future generation computer systems, 2019. 96: p. 270-282.
+[D8] Dorigo, M. and T. Stützle, Ant colony optimization: overview and recent advances. Handbook of metaheuristics, 2018: p. 311-351.
+[D12] Keramati, M., S. Etemedi, and N. Mozayani, HMLB: Holonic multi-agent approach for preventive controllers load-balancing in SDN-enabled smart grid. Computer Communications, 2024. 228: p. 107984.
+[D18] Keramati, M. and N. Mozayani, Meta‐Heuristic Aided Multi‐Agent‐Based Method for QoS Improvement in SDN‐Smart Grids. International Journal of Communication Systems, 2025. 38(3): p. e6095.
+[D39] Knight, S., et al., The internet topology zoo. IEEE Journal on Selected Areas in Communications, 2011. 29(9): p. 1765-1775.
+[X1] Deb K, Pratap A, Agarwal S, Meyarivan T. A fast and elitist multiobjective genetic algorithm: NSGA-II. IEEE Trans Evol Comput 6(2) 2002
+[X2] Zhang Q, Li H. MOEA/D: A multiobjective evolutionary algorithm based on decomposition. IEEE Trans Evol Comput 11(6) 2007
+[X3] Beume N, Naujoks B, Emmerich M. SMS-EMOA: Multiobjective selection based on dominated hypervolume. Eur J Oper Res 181(3) 2007
+[X4] Knowles J. ParEGO: a hybrid algorithm with on-line landscape approximation for expensive multiobjective optimization problems. IEEE Trans Evol Comput 10(1) 2006
+[X5] Blank J, Deb K. pymoo: Multi-objective optimization in Python. IEEE Access 8 2020
+[X6] Breiman L. Random forests. Machine Learning 45 2001
+[X7] Huangfu Q, Hall JAJ. Parallelizing the dual revised simplex method. Mathematical Programming Computation 10 2018 (HiGHS)
+[X8] Riley GF, Henderson TR. The ns-3 network simulator. In: Modeling and Tools for Network Simulation, Springer 2010
+[X9] Orlowski S, Wessäly R, Pióro M, Tomaszewski A. SNDlib 1.0 — Survivable network design library. Networks 55(3) 2010
+[X10] Friedman M. The use of ranks to avoid the assumption of normality implicit in the analysis of variance. J Am Stat Assoc 32(200) 1937
+[X11] Demšar J. Statistical comparisons of classifiers over multiple data sets. J Mach Learn Res 7 2006
+[X12] Zitzler E, Thiele L. Multiobjective evolutionary algorithms: a comparative case study and the strength Pareto approach (hypervolume). IEEE Trans Evol Comput 3(4) 1999

@@ -1,0 +1,49 @@
+\section{Related work}\label{sec:related}
+
+Controller placement research is commonly organised by solution family, by placement objective, and by application setting \cite{das2020survey,isong2020comprehensive,darwish2025controller}. This section follows that organisation and concentrates on the strands that bear on failure-aware placement for smart grids.
+
+\subsection{Metaheuristic and learning-based placement}\label{sec:rw-meta}
+
+The CPP is NP-hard, and exact formulations become expensive beyond moderate network sizes \cite{heller2012controller,yao2014capacitated}, which has made population-based metaheuristics the most common solution approach. Multi-objective genetic algorithms trade switch-to-controller latency against load and inter-controller latency, including a modified NSGA-II for large networks \cite{jalili2018optimal}, a multi-criteria analysis of placement objectives \cite{jalili2019multi}, and an NSGA-III variant with a repair operator \cite{adekoya2022adapted}. Particle swarm optimisation has been hybridised with harmony search \cite{radam2022multicontrollers}, extended to capacitated and reliability-aware formulations \cite{singh2024novel,ibrahim2024reliabilityaware}, and combined with subdomain partitioning for load balance and failure resilience \cite{afzali2024reliable}. Ant colony optimisation has been applied to placement and to the related allocation of controller resources \cite{frdiesa2024controller,li2022dynamic}, alongside other swarm methods such as the multi-objective antlion optimiser \cite{kazemian2022controller} and hybrid schemes for imbalanced placement \cite{firouz2022hybrid}. In the ant colony literature itself, multi-objective variants differ mainly in how pheromone information is shared across objectives and how archive solutions reinforce the search \cite{lopezibanez2012automatic,lopezibanez2012experimental,stutzle2000maxmin,dorigo2019ant}.
+
+Learning-based methods replace or guide the search with trained policies or predictors: MuZero-based planning \cite{benoudifa2023autonomous}, deep Q-learning over latency, load, and security objectives \cite{farahi2026apdqn,chen2025mooordqn}, reinforcement learning combined with metaheuristics \cite{sirjani2025controller}, and ensemble regression that predicts placement quality to reduce search cost \cite{adekoya2024stochastic}.
+
+\subsection{Resilient and failure-foresight placement}\label{sec:rw-resilient}
+
+Resilience-oriented placement protects the control plane against link and controller failures. Early formulations provision disjoint control paths or controller replicas \cite{vizarreta2016controller}, Pareto-optimal placements for failure-free and failure cases \cite{hock2013paretooptimal}, and latency guarantees for primary and backup paths under single link failures \cite{fan2020controller}. Capacity-aware resilient placement assigns several controllers per switch subject to latency and capacity limits \cite{tanha2018capacityaware,gholamrezaei2022reliable,gholamrezaei2023learning}.
+
+The closest line of work plans for controller failure before it occurs. Failure-foresight capacitated placement assigns every switch a first and a second reference controller with sufficient capacity, so that the failure of one controller does not cause disconnections or a sharp increase in worst-case latency \cite{killi2016optimal,killi2017capacitated}. Subsequent work minimises the reserved backup capacity \cite{killi2019towards}, corrects the definition and capacity accounting of the second reference controller \cite{papasani2024enhanced}, introduces star-shaped assignment \cite{mojez2022star}, and solves the resulting models with metaheuristics \cite{mohanty2024metaheuristic}. Related studies plan slave-controller assignments to prevent controller chain failure caused by insufficient backup capacity \cite{hu2019dynamic}, set main and secondary controllers through priority policies against multiple failures \cite{he2021main}, optimise primary and backup placements jointly against node-targeted attacks \cite{pioro2023maximizing}, and assign nodes to controllers with redundancy in hierarchical cloud--edge networks \cite{rasool2026topology}. These formulations share two properties: every switch carries the same weight, and the objective is a single latency measure, sometimes with capacity reservation as a secondary criterion.
+
+\subsection{Controller placement for smart grids}\label{sec:rw-sg}
+
+SDN has been studied for smart-grid resilience and recovery \cite{ren2017enabling,dong2015software,aydeger2019sdnenabled,duan2023dataplanebased,agnew2023distributed}, for deterministic service guarantees \cite{dorsch2018enabling}, for dynamic grid traffic management \cite{cokic2019software}, and for teleprotection under the timing requirements of IEC 61850, the International Electrotechnical Commission (IEC) standard for substation communication \cite{quincozes2020sdn}; resiliency-aware SDN deployment for supervisory control and data acquisition (SCADA) has also been formalised \cite{jakaria2021resiliencyaware}. Placement work specific to the grid introduces grid-aware placement metrics \cite{samir2019managing}, quality-of-service (QoS)-aware dynamic placement and controller load balancing for time-critical services \cite{keramati2024hmlb,keramati2025metaheuristic}, reinforcement-learning placement with reliability considerations \cite{keramati2024intelligent}, and backup controller assignment based on neural prediction and metaheuristic search \cite{keramati2026neural}. Criticality has also been represented through switch roles during network partitioning \cite{yusuf2023controller}. In these studies criticality enters through traffic prioritisation, load balancing, or partitioning, and backup assignment, where present, is computed separately from the placement decision.
+
+\subsection{Comparison with representative prior works}\label{sec:rw-discussion}
+
+Table~\ref{tab:comparison} positions representative works on the dimensions that distinguish the present study. Entries summarise what each study reports in its formulation and evaluation; they are not performance comparisons, because the studies use different topologies, traffic models, and controller models.
+
+\begin{table*}[t]
+\centering
+\caption{Representative controller placement studies on the dimensions that distinguish this work. \checkmark: present; --: absent or not reported. ``Backup planned'': a backup controller is fixed for each switch before failure; ``Per-failure capacity'': backup assignment respects controller capacity in each failure scenario; ``Criticality'': service classes with distinct weights or deadlines enter the placement objective; ``Held-out evaluation protocol'': parameters fixed before evaluation on unseen instances or seeds.}
+\label{tab:comparison}
+\small
+\begin{tabular}{p{\cwRWfirst}*{6}{>{\centering\arraybackslash}p{\cwRWcol}}}
+\toprule
+Study & Backup planned & Per-failure capacity & Criticality & Multi-objective search & Smart-grid setting & Held-out evaluation protocol \\
+\midrule
+Killi et al.\ \cite{killi2016optimal,killi2017capacitated} & \checkmark & \checkmark & -- & -- & -- & -- \\
+Papasani et al.\ \cite{papasani2024enhanced} & \checkmark & \checkmark & -- & -- & -- & -- \\
+Mohanty and Sahoo \cite{mohanty2024metaheuristic} & \checkmark & \checkmark & -- & -- & -- & -- \\
+Hu et al.\ \cite{hu2019dynamic} & \checkmark & \checkmark & -- & \checkmark & -- & -- \\
+Pi\'oro et al.\ \cite{pioro2023maximizing} & \checkmark & -- & -- & -- & -- & -- \\
+Keramati et al.\ \cite{keramati2024hmlb,keramati2025metaheuristic} & -- & -- & \checkmark & -- & \checkmark & -- \\
+Keramati and Mozayani \cite{keramati2026neural} & \checkmark & -- & \checkmark & -- & \checkmark & -- \\
+Yusuf et al.\ (CPCSA) \cite{yusuf2023controller} & -- & -- & \checkmark & -- & -- & -- \\
+Singh et al.\ \cite{singh2024novel} & -- & \checkmark & -- & -- & -- & -- \\
+\midrule
+This work (\method{}) & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Failure-foresight placement plans a capacity-feasible backup controller for every switch, but it weights all switches equally and optimises a single latency objective on backbone topologies. Smart-grid placement work weights time-critical services, but it does not plan backup capacity jointly with the placement decision or compare its methods with standard multi-objective baselines under a common protocol. The present work plans criticality-weighted, deadline-constrained backup assignments inside a multi-objective placement search and measures, under a pre-registered blind protocol and in packet-level simulation, how much critical demand this protects relative to formulations that evaluate resilience only after placement.

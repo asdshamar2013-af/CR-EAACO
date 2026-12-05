@@ -1,0 +1,5 @@
+- Backup controllers are planned inside the placement search, by criticality class
+- Per-failure emergency capacity and class deadlines constrain every backup
+- Expected unserved critical demand falls by 12.4% versus post hoc resilience
+- Blind study: 10 networks, 30 held-out seeds, 22 methods, exact ILP references
+- ns-3: post-failure weighted control delay drops from 77.7 to 50.7 ms

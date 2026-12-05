@@ -1,0 +1,39 @@
+% Fig. 2 -- workflow of CR-EAACO (TikZ, vector; serif body font)
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Stealth,
+  box/.style={draw, rounded corners=1.5pt, align=center, minimum height=7mm, inner sep=2.5pt, text width=#1},
+  box/.default=2.9cm,
+  free/.style={box=#1, dashed},
+  free/.default=2.9cm,
+  paid/.style={box=#1, fill=black!8},
+  paid/.default=2.9cm,
+  arr/.style={->, semithick},
+  node distance=4.2mm and 4mm
+]
+\node[box=3.4cm] (in) {Instance: $G$, classes $c(i)$, demands $\lambda_i(t)$, $K$, budget $B$};
+\node[free=3.4cm, below=of in] (seed) {Heuristic $\eta$ \eqref{eq:heuristic}; seeds: weighted $K$-median, double coverage};
+\node[free=3.4cm, below=of seed] (con) {Active trail $\ell$: $A=16$ ants sample $K$ sites from $\tau_\ell\eta^\beta$};
+\node[free=3.4cm, below=of con] (proxy) {Decoder-free proxy of $f_\ell$ selects one placement};
+\node[paid=3.4cm, below=of proxy] (prim) {Primary: LP \eqref{eq:lp} $\to$ rounding $\to$ repair / FFD $\to$ shifts, swaps};
+\node[paid=3.4cm, below=of prim] (back) {Backup: criticality order, deadline $D_i$, per-failure capacity $C^{\mathrm{e}}$};
+\node[paid=3.4cm, below=of back] (eval) {Evaluate $f_1, f_2, f_3$ and violation $v$};
+\node[free=3.4cm, below=of eval] (arch) {Constrained Pareto archive $\set{P}$};
+\node[box=3.4cm, below=of arch] (out) {Compromise selection \eqref{eq:compromise}};
+
+\node[free=2.55cm, right=6mm of prim] (ls) {Every 5th iteration: local move around best $g$};
+\node[free=2.55cm, right=6mm of eval] (upd) {Evaporation $\varepsilon(z_2)$; deposit on $\tau_\ell$; reinforcement; reset};
+
+\draw[arr] (in) -- (seed);
+\draw[arr] (seed) -- (con);
+\draw[arr] (con) -- (proxy);
+\draw[arr] (proxy) -- (prim);
+\draw[arr] (prim) -- (back);
+\draw[arr] (back) -- (eval);
+\draw[arr] (eval) -- (arch);
+\draw[arr] (arch) -- node[right, font=\scriptsize] {budget used} (out);
+\draw[arr] (eval) -- (upd);
+\draw[arr] (upd.east) -- ++(2.5mm,0) |- (con.east);
+\draw[arr, dashed] (ls.west) -- (prim.east);
+
+\end{tikzpicture}

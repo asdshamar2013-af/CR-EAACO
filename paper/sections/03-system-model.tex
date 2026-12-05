@@ -1,0 +1,147 @@
+\section{System model and problem formulation}\label{sec:model}
+
+This section defines the control-plane architecture, the service classes and their deadlines, the load, capacity, and failure models, and the three objectives. It then states the placement problem and its complexity. Table~\ref{tab:notation} summarises the notation.
+
+\begin{table}[t]
+\centering
+\caption{Notation used in the system model, the problem formulation, and the method.}
+\label{tab:notation}
+\small
+\begin{tabular}{@{}p{\cwNotA}p{\cwNotB}@{}}
+\toprule
+Symbol & Description \\
+\midrule
+$G=(\set{V},\set{E})$ & Communication network; $n=|\set{V}|$ nodes (switches) \\
+$\set{M}$, $m$ & Candidate controller sites, $\set{M}\subseteq\set{V}$; $m=|\set{M}|$ \\
+$\set{S}$, $K$ & Placement (set of controller sites); number of controllers \\
+$d_{ij}$ & Shortest control-path cost between $i$ and $j$ (ms) \\
+$T$, $t$ & Number of intervals in the planning horizon; interval index \\
+$\lambda_i(t)$, $\bar\lambda_i$ & Control demand of switch $i$ in interval $t$; its mean \\
+$\Lambda$ & Total mean demand, $\sum_i\bar\lambda_i$ \\
+$c(i)$ & Service class of switch $i$: 1 protection, 2 DER, 3 monitoring \\
+$w_c$, $w_i$ & Class weight; weight of switch $i$, $w_i=w_{c(i)}$ \\
+$q_c$, $D_c$, $D_i$ & Deadline quantile and deadline of class $c$; $D_i=D_{c(i)}$ \\
+$W$ & Total criticality-weighted demand, $\sum_i w_i\bar\lambda_i$ \\
+$a_i$, $\vect{a}$ & Primary controller of switch $i$; primary assignment \\
+$b_i$, $\vect{b}$ & Backup controller of switch $i$ ($\varnothing$ if none); backup assignment \\
+$L_j$, $L_j(t)$ & Mean load of controller $j$; its load in interval $t$ \\
+$C^{\mathrm{n}}$, $\rho^{\mathrm{n}}$ & Normal-operation capacity; its factor over $\Lambda/K$ \\
+$C^{\mathrm{e}}$, $\rho^{\mathrm{e}}$ & Emergency capacity; its factor over $\Lambda/(K-1)$ \\
+$v$ & Normalised overload (constraint violation) \\
+$U_c$ & Weighted fraction unserved when controller $c$ fails \\
+$f_1,f_2,f_3$ & Weighted path cost; load imbalance; expected unserved demand \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{System architecture}\label{sec:architecture}
+
+The smart-grid communication network is modelled as an undirected connected graph $G=(\set{V},\set{E})$ with $n=|\set{V}|$ nodes. Each node $i\in\set{V}$ is an SDN switch that aggregates the control traffic of one grid site, such as a substation with its protection relays, a DER interface, or a group of measurement devices. Controllers can be installed only at candidate sites $\set{M}\subseteq\set{V}$, $m=|\set{M}|$, and control traffic is carried in band over the same network. The control-path cost $d_{ij}$ between nodes $i$ and $j$ is the cost of a shortest path in $G$, expressed in milliseconds, with $d_{ii}=0$. A placement is a set $\set{S}\subseteq\set{M}$ of $K$ controller sites.
+
+Each switch $i$ is attached to a primary controller $a_i\in\set{S}$, which handles its flow set-up and reconfiguration requests in normal operation, and may be given a backup controller $b_i\in\set{S}\setminus\{a_i\}$ that is fixed before any failure occurs. The switch keeps the backup association in advance, so that when its primary fails, its requests are redirected without a new placement or assignment computation. A switch for which no admissible backup exists is written $b_i=\varnothing$. The primary and backup assignments are denoted $\vect{a}=(a_1,\ldots,a_n)$ and $\vect{b}=(b_1,\ldots,b_n)$.
+
+Placement is a planning decision taken over a horizon divided into $T$ intervals. The control demand of switch $i$ in interval $t$ is $\lambda_i(t)\ge0$, measured in normalised request units, and its mean over the horizon is $\bar\lambda_i=\frac{1}{T}\sum_{t=1}^{T}\lambda_i(t)$. The total mean demand is $\Lambda=\sum_{i\in\set{V}}\bar\lambda_i$. The assignments $\vect{a}$ and $\vect{b}$ are computed once from the mean demand and are held fixed over the horizon; the variation of $\lambda_i(t)$ enters the load-imbalance objective.
+
+\subsection{Service classes and deadlines}\label{sec:classes}
+
+Every switch belongs to one of three service classes, $c(i)\in\{1,2,3\}$: protection ($c=1$), DER coordination ($c=2$), and monitoring ($c=3$). The classes differ in importance and in delay tolerance. Importance is represented by a class weight $w_{c}$, with $w_1=4$, $w_2=2$, and $w_3=1$, and the weight of switch $i$ is $w_i=w_{c(i)}$. Delay tolerance is represented by a class deadline on the control-path cost. Because the networks considered here range from a regional grid to an intercontinental backbone, a deadline fixed in milliseconds would be trivial for some networks and unattainable for others. The deadline of class $c$ is therefore defined relative to the network as a quantile of its pairwise path costs:
+\begin{equation}
+  D_c = Q_{q_c}\bigl(\{d_{ij} : i,j\in\set{V},\ i\neq j\}\bigr), \label{eq:deadline}
+\end{equation}
+where $Q_q(\cdot)$ is the empirical $q$-quantile and $q_1=0.15$, $q_2=0.30$, and $q_3=0.50$. A protection switch thus has an on-time controller only within the closest 15\% of node pairs of its network, and a monitoring switch within the closest half. The deadline of switch $i$ is $D_i=D_{c(i)}$. The deadlines express relative tightness; they are not the absolute message delivery times specified for substation automation \cite{quincozes2020sdn}, a distinction discussed in Section~\ref{sec:discussion}.
+
+The criticality-weighted demand of switch $i$ is $w_i\bar\lambda_i$, and its total is $W=\sum_{i\in\set{V}}w_i\bar\lambda_i$. All three objectives below are normalised by $\Lambda$ or $W$, so that values are comparable across networks of different size.
+
+\subsection{Load and capacity model}\label{sec:capacity}
+
+The mean load of controller $j\in\set{S}$ under assignment $\vect{a}$, and its load in interval $t$, are
+\begin{equation}
+  L_j=\sum_{i\in\set{V}:\,a_i=j}\bar\lambda_i, \qquad L_j(t)=\sum_{i\in\set{V}:\,a_i=j}\lambda_i(t). \label{eq:load}
+\end{equation}
+Controller capacity is provisioned in proportion to the share of the total demand that each controller would carry under a perfectly even split. In normal operation the mean load of every controller must not exceed
+\begin{equation}
+  C^{\mathrm{n}}=\rho^{\mathrm{n}}\,\frac{\Lambda}{K}, \label{eq:cap-normal}
+\end{equation}
+where $\rho^{\mathrm{n}}=1.03$ allows a small margin above the even split. After the failure of one controller, its switches must be absorbed by the $K-1$ survivors, which may then operate in an emergency regime up to
+\begin{equation}
+  C^{\mathrm{e}}=\rho^{\mathrm{e}}\,\frac{\Lambda}{K-1}, \label{eq:cap-emergency}
+\end{equation}
+with $\rho^{\mathrm{e}}=1.25$. Both factors are those of the LA-EAACO baseline described in Section~\ref{sec:eval}, so that the comparison in Section~\ref{sec:eval} does not depend on a change of capacity assumptions. Expressing capacity relative to $\Lambda/K$ keeps the tightness of the capacity constraints constant as $K$ varies; a fixed absolute capacity would make small $K$ infeasible and large $K$ unconstrained.
+
+A placement and assignment that violate~\eqref{eq:cap-normal} are not discarded during search. Their overload is measured by the normalised constraint violation
+\begin{equation}
+  v(\set{S},\vect{a})=\frac{1}{\Lambda}\sum_{j\in\set{S}}\max\bigl(0,\,L_j-C^{\mathrm{n}}\bigr), \label{eq:cv}
+\end{equation}
+and a solution is feasible if and only if $v(\set{S},\vect{a})=0$. Section~\ref{sec:method} describes how the search uses $v$.
+
+\subsection{Failure model}\label{sec:failure}
+
+The failure model considers the outage of a single controller, which is the case addressed by failure-foresight placement \cite{killi2017capacitated,papasani2024enhanced}. Each of the $K$ controllers is assumed to fail with equal probability, and only one controller is out of service at a time. When controller $c\in\set{S}$ fails, every switch with $a_i=c$ is redirected to its backup $b_i$; switches whose primary survives keep their primary. No placement or assignment is recomputed during the outage.
+
+A redirected switch is served after the failure if its backup exists, is reached within the switch's deadline, and has emergency capacity for it. The backup assignment is therefore admissible if, for every switch with $b_i\neq\varnothing$,
+\begin{equation}
+  d_{i b_i}\le D_i, \label{eq:backup-deadline}
+\end{equation}
+and if, for every failed controller $c\in\set{S}$ and every survivor $j\in\set{S}\setminus\{c\}$,
+\begin{equation}
+  L_j+\sum_{i\in\set{V}:\,a_i=c,\ b_i=j}\bar\lambda_i\le C^{\mathrm{e}}. \label{eq:backup-capacity}
+\end{equation}
+Constraint~\eqref{eq:backup-capacity} is imposed separately for each failure scenario. The demand that a survivor reserves for the switches of one failed controller is not counted against the scenarios in which a different controller fails, because only one failure occurs at a time. Failure-foresight formulations likewise reserve capacity at the second controller of each switch \cite{killi2017capacitated,papasani2024enhanced}; the present model adds the deadline condition~\eqref{eq:backup-deadline}, which differs by class.
+
+A switch whose primary fails and that has $b_i=\varnothing$ is unserved for the duration of the outage. Its criticality-weighted demand is lost in that scenario. The criticality-weighted fraction of demand left unserved by the failure of controller $c$ is
+\begin{equation}
+  U_c(\vect{a},\vect{b})=\frac{1}{W}\sum_{i\in\set{V}:\,a_i=c,\ b_i=\varnothing}w_i\bar\lambda_i. \label{eq:unserved-c}
+\end{equation}
+
+\subsection{Objectives}\label{sec:objectives}
+
+Three objectives are minimised. The first is the criticality-weighted mean control-path cost in normal operation,
+\begin{equation}
+  f_1(\set{S},\vect{a})=\frac{1}{W}\sum_{i\in\set{V}}w_i\bar\lambda_i\,d_{i a_i}. \label{eq:f1}
+\end{equation}
+Weighting by $w_i\bar\lambda_i$ gives a protection switch four times the influence of a monitoring switch with the same demand, so that placements that shorten critical control paths are preferred.
+
+The second is the load-imbalance index, the mean over the horizon of the standard deviation of controller loads,
+\begin{equation}
+  f_2(\set{S},\vect{a})=\frac{1}{T}\sum_{t=1}^{T}\operatorname{sd}\bigl(\{L_j(t)\}_{j\in\set{S}}\bigr), \label{eq:f2}
+\end{equation}
+where $\operatorname{sd}$ is the population standard deviation. Whereas the ceiling~\eqref{eq:cap-normal} bounds the mean load, $f_2$ measures how evenly the time-varying load is spread, which determines the queueing delay at the most loaded controller during demand peaks.
+
+The third is the expected criticality-weighted fraction of demand left unserved after a single controller failure,
+\begin{equation}
+  f_3(\set{S},\vect{a},\vect{b})=\frac{1}{K}\sum_{c\in\set{S}}U_c(\vect{a},\vect{b}). \label{eq:f3}
+\end{equation}
+The expectation is taken over the equally likely failure scenarios. Because $U_c$ weights lost demand by class, a placement that leaves one protection switch without an on-time backup is penalised as much as one that leaves four monitoring switches of equal demand without one.
+
+Two auxiliary indicators are reported in Section~\ref{sec:eval} but not optimised: the share of protection demand whose switches have an admissible backup, and which is therefore served whichever single controller fails, and the criticality-weighted share of demand whose primary path meets its deadline in normal operation.
+
+\subsection{Problem formulation}\label{sec:formulation}
+
+The criticality- and failure-aware controller placement problem is
+\begin{subequations}\label{eq:problem}
+\begin{align}
+  \min_{\set{S},\vect{a},\vect{b}} \ \ & \bigl(f_1(\set{S},\vect{a}),\, f_2(\set{S},\vect{a}),\, f_3(\set{S},\vect{a},\vect{b})\bigr) \label{eq:objective}\\
+  \text{s.t.} \ \ & \set{S}\subseteq\set{M},\ \ |\set{S}|=K, \label{eq:c-place}\\
+  & a_i\in\set{S}, \quad \forall i, \label{eq:c-primary}\\
+  & L_j\le C^{\mathrm{n}}, \quad \forall j\in\set{S}, \label{eq:c-cap}\\
+  & b_i\in(\set{S}\setminus\{a_i\})\cup\{\varnothing\}, \quad \forall i, \label{eq:c-backup}\\
+  & d_{ib_i}\le D_i, \quad \forall i:\, b_i\neq\varnothing, \label{eq:c-bdl}\\
+  & L_j+\textstyle\sum_{i:\,a_i=c,\,b_i=j}\bar\lambda_i\le C^{\mathrm{e}}, \quad \forall c\neq j\in\set{S}. \label{eq:c-bcap}
+\end{align}
+\end{subequations}
+Constraint~\eqref{eq:c-place} selects $K$ controller sites among the candidates. Constraint~\eqref{eq:c-primary} attaches every switch to exactly one installed controller. Constraint~\eqref{eq:c-cap} bounds the mean load of every controller in normal operation. Constraint~\eqref{eq:c-backup} allows each switch at most one backup, which must differ from its primary. Constraint~\eqref{eq:c-bdl} admits only backups that meet the switch's class deadline, and constraint~\eqref{eq:c-bcap} ensures that, in each single-failure scenario, every survivor can absorb the switches redirected to it within its emergency capacity.
+
+The primary assignment is not deadline-constrained. For small $K$ some switches have no installed controller within their deadline, and a hard primary deadline would make such instances infeasible; the weighting in~\eqref{eq:f1} instead draws critical switches towards nearby controllers, and the deadline share in normal operation is reported as an indicator. The backup assignment, by contrast, is deadline-constrained, because a backup that cannot reach a protection switch in time does not protect it.
+
+Problem~\eqref{eq:problem} differs from the formulations against which it is compared in Section~\ref{sec:eval} in where resilience enters. In those formulations, including LA-EAACO, a candidate placement is evaluated with nearest-controller assignment and load repair, and the consequence of a controller failure is measured on the final placement by reassigning switches to the nearest survivor. In~\eqref{eq:problem}, $\vect{b}$ is a decision variable, its feasibility depends on $\vect{a}$ through~\eqref{eq:c-bcap}, and $f_3$ is part of the objective vector, so the search can prefer placements whose backups protect critical demand.
+
+\subsection{Complexity}\label{sec:complexity}
+
+\begin{proposition}\label{prop:hardness}
+Problem~\eqref{eq:problem} is NP-hard. Deciding whether it has a feasible solution with $f_1\le B$ for a given bound $B$ is NP-complete.
+\end{proposition}
+\begin{proof}
+Membership in NP is immediate: for given $(\set{S},\vect{a},\vect{b})$, constraints \eqref{eq:c-place}--\eqref{eq:c-bcap} and the bound on $f_1$ are checked in $O(nK+K^2)$ time. For hardness, consider the restriction in which all switches belong to one class, every switch is a candidate site ($\set{M}=\set{V}$), and $\rho^{\mathrm{n}}\ge K$, so that $C^{\mathrm{n}}\ge\Lambda$ and constraint~\eqref{eq:c-cap} never binds. The assignment $\vect{b}=(\varnothing,\ldots,\varnothing)$ satisfies \eqref{eq:c-backup}--\eqref{eq:c-bcap} for every $\set{S}$ and $\vect{a}$, and $f_1$ does not depend on $\vect{b}$. For fixed $\set{S}$, $f_1$ is then minimised by assigning each switch to its closest controller, and the decision problem becomes: is there a set of $K$ nodes whose $\bar\lambda$-weighted sum of distances to the closest member is at most $BW$? This is the decision version of the vertex-weighted $p$-median problem on a general graph, which is NP-complete \cite{kariv1979algorithmic}. Any algorithm that returns a feasible Pareto-optimal solution minimising $f_1$ decides this question, so problem~\eqref{eq:problem} is NP-hard.
+\end{proof}
+
+Two further sources of difficulty remain when the placement is fixed. With $\set{S}$ given and all path costs equal, deciding whether an assignment satisfying~\eqref{eq:c-cap} exists is the bin-packing decision problem with $K$ bins of size $C^{\mathrm{n}}$, which is NP-complete in the strong sense \cite{garey1979computers}. The backup assignment adds one packing problem of the same kind per failure scenario. The number of placements, $\binom{m}{K}$, grows combinatorially with $K$. Exact solution of~\eqref{eq:problem} is therefore impractical for repeated planning, and the method in Section~\ref{sec:method} decomposes it: a population-based search selects $\set{S}$, and a deterministic decoder constructs $\vect{a}$ and $\vect{b}$ for each candidate. Section~\ref{sec:eval} measures the cost of this decomposition against exact integer-programming optima of $f_1$.

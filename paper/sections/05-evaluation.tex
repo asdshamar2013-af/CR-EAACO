@@ -1,0 +1,256 @@
+\section{Evaluation}\label{sec:eval}
+
+The evaluation addresses three questions. First, does including planned backups and the unserved-demand objective in the placement problem change the placements obtained, relative to a formulation that measures resilience after placement? Second, given the proposed model, how does the \method{} search compare with standard multi-objective and surrogate-assisted methods and with exact optima? Third, do the differences observed in the model persist when the selected placements carry packet traffic? All experiments follow a protocol that was fixed before the evaluation seeds were used.
+
+\subsection{Setup}\label{sec:setup}
+
+\paragraph{Networks and instances.} Table~\ref{tab:networks} lists the ten networks. Four are IEEE power-system test cases from MATPOWER \cite{zimmerman2011matpower}, whose bus-branch graphs serve as communication graphs of the corresponding grids. Link costs are the branch reactances, scaled so that the mean pairwise path cost equals a fixed latency target for each case (15, 25, 31.2, and 58.9~ms for the 14-, 39-, 118-, and 300-bus systems); these costs are surrogates rather than measured delays. Candidate sites are the generator and reference buses. The reference bus and the highest-degree fifth of the generator buses form the protection class, the remaining generator buses the DER class, and the load buses the monitoring class. The base demand of a bus is $0.5$ plus its active load divided by the mean positive load. Five networks are taken from the Internet Topology Zoo \cite{knight2011internet} and one, G\'EANT, from SNDlib \cite{orlowski2010sndlib}. For these, link costs are great-circle lengths at 5~$\mu$s/km, the propagation delay in fibre; every node is a candidate site; the highest-degree 10\% of nodes form the protection class and the next 30\% the DER class; and all base demands are equal. Chinanet was selected as the Zoo network closest in size to a 42-node network used in earlier drafts of this study, which could not be matched to a public dataset.
+
+\begin{table}[t]
+\centering
+\caption{Benchmark networks: nodes $n$, links $|\set{E}|$, candidate sites $m$, nodes per class (protection/DER/monitoring), mean pairwise path cost $\bar d$, and controller counts evaluated.}
+\label{tab:networks}
+\small
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lrrrcrc@{}}
+\toprule
+Network & $n$ & $|\set{E}|$ & $m$ & Classes & $\bar d$ (ms) & $K$ \\
+\midrule
+case14 & 14 & 20 & 5 & 2/3/9 & 15.0 & 2--4 \\
+case39 & 39 & 46 & 10 & 2/8/29 & 25.0 & 2--9 \\
+case118 & 118 & 179 & 54 & 11/43/64 & 31.2 & 2--9 \\
+case300 & 300 & 409 & 69 & 14/55/231 & 58.9 & 2--9 \\
+Abilene & 11 & 14 & 11 & 1/3/7 & 11.5 & 2--9 \\
+G\'EANT & 22 & 36 & 22 & 2/7/13 & 10.2 & 2--9 \\
+HiberniaGlobal & 55 & 81 & 55 & 6/16/33 & 20.4 & 2--9 \\
+Deltacom & 113 & 161 & 113 & 11/34/68 & 4.5 & 2--9 \\
+Ion & 125 & 146 & 125 & 12/38/75 & 1.8 & 2--9 \\
+Chinanet & 42 & 66 & 42 & 4/13/25 & 10.8 & 2--9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Each instance is a network, a controller count $K$, and a seed. The seed determines the demand: every node receives a lognormal demand level ($\sigma=0.25$) multiplying its base demand, a 24-interval sinusoidal profile with amplitude $0.30$, a class-dependent phase (0, $\pi/3$, and $5\pi/4$ for protection, DER, and monitoring) and Gaussian phase noise with standard deviation $0.12$, and, for protection and DER nodes, one event peak that multiplies the demand by $1.5$ in two consecutive intervals at a seed-dependent time. $K$ ranges from 2 to 9 subject to $K<m$, which gives 75 network--$K$ cells.
+
+\paragraph{Protocol.} Model, instances, methods, budgets, measures, and statistical tests were frozen in a written protocol before any evaluation seed was run. Development, including the choice of the number of ants for pre-screening, used seeds 0--9 only. The evaluation uses 30 seeds (1000--1029), which gives 2,250 runs per method. Every method receives a budget of 1,000 objective evaluations per run, and the archive state is also recorded after 250 and 500 evaluations. One deviation occurred during the run: the surrogate-assisted baseline did not terminate on the smallest cells, where the number of distinct placements is below its initial design size; its initial design was capped at the number of distinct placements, and the affected runs, which had produced no results, were repeated.
+
+\paragraph{Methods on the proposed model.} Thirteen methods search over placements and evaluate every candidate with the decoder of Section~\ref{sec:decoder}, so that they differ only in the search. They are: \method{}; \method{}+FS, the pre-registered primary configuration with the failure-guided swap; four ablations of \method{}+FS that each remove one component (pre-screening, criticality heuristic, coverage seeds, or the failure-planned decoder, which is replaced by nearest assignment with load repair and capacity-only backups); the first configuration of the search without pre-screening, denoted \method{} (v1); the LA-EAACO search applied to the proposed model, denoted LA-EAACO (CR model); NSGA-II \cite{deb2002fast}, MOEA/D \cite{zhang2007moead}, and SMS-EMOA \cite{beume2007smsemoa}; a surrogate-assisted method with a random-forest model (SA-RF); and uniform random search. NSGA-II, MOEA/D, and SMS-EMOA are run in pymoo \cite{blank2020pymoo} with a population of 20, a fixed-cardinality set encoding, a crossover that keeps the sites common to both parents and fills the remainder from their union, and a single-site replacement mutation with probability 0.9. NSGA-II and SMS-EMOA use constrained domination on $v$. MOEA/D in pymoo has no constraint handling and therefore adds $10v$ to each normalised objective; it uses 21 weight vectors and seven neighbours. SA-RF follows the ParEGO scheme \cite{knowles2006parego}: in each cycle it scalarises the normalised objectives with an augmented Tchebycheff function under a new weight vector, fits a random forest \cite{breiman2001random} of 50 trees to all evaluated placements encoded as site indicators, and evaluates the five unseen candidates with the lowest lower confidence bound, after an initial design of 40 random placements. Model fitting is not charged to the budget.
+
+\paragraph{Methods under their original objectives.} Nine methods are run with their own evaluation functions and objectives: LA-EAACO, which optimises unweighted mean primary latency, load imbalance, and the mean distance to the second-nearest controller after nearest assignment with load repair (Section~\ref{sec:overview}); its predecessors, the enhanced adaptive ant colony optimisation (EAACO) and its variants EAACO+ and EAACO++; four further ant colony variants, Standard-ACO, ACO-CP, HACA, and IACO-LB; and a discrete particle swarm method, PSO-CPP. The last five are reconstructions under a common budget that differ in objective weights, heuristic exponent, load-aware assignment, and the use of multiple trails and local search; none plans backups or weights switches by class. Each method's selected placement and archive are re-scored in the proposed model by the decoder, so that all methods are compared on the same objectives.
+
+\paragraph{Exact references.} For the first five seeds, the $f_1$-optimal placement and assignment of each cell were computed by an integer linear program (ILP), the capacitated, criticality-weighted $K$-median with ceiling $C^{\mathrm{n}}$, solved with HiGHS \cite{huangfu2018parallelizing} and a 300~s limit. Of the 375 instances, 308 were solved to optimality (median 5.2~s), 33 reached the time limit, and 34 were proved infeasible, that is, no placement admits an assignment within $C^{\mathrm{n}}$.
+
+\paragraph{Environment.} All methods are implemented in Python with NumPy and SciPy; the decoder LP and the integer programs use HiGHS. The study ran on two cloud hosts with 32 virtual CPUs each, one run per worker process. Run times are wall-clock times per run under this concurrent load and are indicative.
+
+\subsection{Measures and statistical analysis}\label{sec:metrics}
+
+Each run returns its archive and one selected solution, chosen by the common rule~\eqref{eq:compromise}. The measures of the selected solution are its objectives $f_1$ (ms), $f_2$, and $f_3$ from~\eqref{eq:f1}--\eqref{eq:f3}; its feasibility ($v=0$); the share of protection demand that has an admissible backup and is therefore served whichever single controller fails; and the criticality-weighted share of demand whose primary path meets its deadline. The quality of the archive is measured by the hypervolume \cite{zitzler1999multiobjective} of its feasible members, after division by the per-instance scales $\vect{s}$ of Section~\ref{sec:selection}, with reference point $(1,1,1)$; a run whose selected solution is infeasible is assigned hypervolume zero. The optimality gap is the relative difference between the lowest $f_1$ among the feasible archive members and the integer-programming optimum, on the 308 instances solved to optimality.
+
+The protocol fixes 24 confirmatory tests: \method{}+FS against NSGA-II, MOEA/D, SMS-EMOA, SA-RF, LA-EAACO (CR model), and LA-EAACO under its original objectives, on hypervolume, $f_3$, $f_1$, and $f_2$, after 1,000 evaluations. For a measure $x$ the per-run relative difference is $(x_B-x_P)/|x_B|$ for minimised measures and $(x_P-x_B)/|x_B|$ for hypervolume, where $P$ is the proposed and $B$ the baseline method, so that positive values favour the proposed method. The unit of inference is the seed: the relative differences of each seed are averaged over the 75 cells, and the 30 seed means are compared with zero by the two-sided Wilcoxon signed-rank test \cite{wilcoxon1945individual}. The Holm procedure \cite{holm1979simple} controls the family-wise error rate over the 24 tests at $0.05$. The rank-biserial correlation \cite{kerby2014simple} and the number of cells won, tied, and lost (by cell means over seeds) are reported as effect sizes. Because \method{} was adopted after the blind run, its 24 comparisons form a second, post hoc family with its own Holm correction. Ranks across all 22 methods are summarised by Friedman mean ranks \cite{friedman1937use,demsar2006statistical}.
+
+\subsection{Effect of the formulation}\label{sec:res-formulation}
+
+The last row of Table~\ref{tab:tests} compares the placements of \method{} with those of LA-EAACO under its original objectives. \method{} raises the hypervolume by 3.60\%, lowers the expected criticality-weighted unserved demand $f_3$ by 12.39\%, and lowers the load imbalance by 8.24\%, all with Holm-adjusted $p<0.001$; the pre-registered comparison with \method{}+FS gives 3.56\%, 11.77\%, and 7.62\%. In absolute terms the mean $f_3$ falls from 0.1081 to 0.0874, and the share of protection demand that remains served after any single failure rises from 0.491 to 0.595. \method{} wins the $f_3$ comparison in 63 of the 75 cells and the hypervolume comparison in 72.
+
+\begin{table*}[t]
+\centering
+\caption{Mean relative difference (\%) over 30 seed blocks, with the standard deviation across seeds in parentheses; positive values favour the proposed method. \method{}+FS: pre-registered confirmatory family; \method{}: post hoc family. $^\ast$: significant after Holm correction within the family ($\alpha=0.05$).}
+\label{tab:tests}
+\small
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Baseline & Proposed & Hypervolume & Unserved demand $f_3$ & Weighted latency $f_1$ & Load imbalance $f_2$ \\
+\midrule
+NSGA-II & \method{}+FS & $-0.61$ (0.85) & $0.05$ (2.42) & $2.69^\ast$ (0.98) & $-0.22$ (1.67) \\
+ & \method{} & $-0.54$ (0.95) & $0.87$ (2.34) & $2.66^\ast$ (0.82) & $0.43$ (1.92) \\
+MOEA/D & \method{}+FS & $-0.07$ (1.28) & $-2.01^\ast$ (2.35) & $1.38^\ast$ (1.07) & $-1.31^\ast$ (1.75) \\
+ & \method{} & $0.00$ (1.20) & $-1.20^\ast$ (2.04) & $1.25^\ast$ (1.10) & $-0.62$ (1.69) \\
+SMS-EMOA & \method{}+FS & $-0.47$ (0.99) & $-0.97$ (2.25) & $2.69^\ast$ (1.19) & $-0.74$ (1.70) \\
+ & \method{} & $-0.41$ (1.14) & $-0.17$ (2.34) & $2.58^\ast$ (1.23) & $-0.07$ (1.75) \\
+SA-RF & \method{}+FS & $-0.54$ (0.90) & $0.90$ (2.15) & $1.24^\ast$ (1.13) & $-0.48$ (1.77) \\
+ & \method{} & $-0.48$ (1.16) & $1.56^\ast$ (1.87) & $1.21^\ast$ (1.04) & $0.20$ (1.93) \\
+LA-EAACO (CR model) & \method{}+FS & $-0.03$ (0.99) & $0.25$ (2.51) & $2.04^\ast$ (0.81) & $-0.85$ (1.85) \\
+ & \method{} & $0.01$ (0.98) & $1.09$ (2.13) & $1.90^\ast$ (1.04) & $-0.19$ (1.97) \\
+\midrule
+LA-EAACO (orig. obj.) & \method{}+FS & $3.56^\ast$ (1.47) & $11.77^\ast$ (2.95) & $-2.62^\ast$ (3.83) & $7.62^\ast$ (3.15) \\
+ & \method{} & $3.60^\ast$ (1.33) & $12.39^\ast$ (2.94) & $-3.47^\ast$ (4.46) & $8.24^\ast$ (2.95) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The latency comparison requires qualification. Averaged over all runs, $f_1$ of \method{} is 3.47\% higher than that of LA-EAACO under its original objectives, although its mean $f_1$ is lower (5.59 against 5.94~ms). The two statements differ because the original formulation often returns placements that violate the capacity ceiling: both methods return feasible placements in 77.9\% of the runs, only \method{} does so in 11.0\%, and in no run is LA-EAACO feasible while \method{} is not. An overloaded placement can assign switches to their nearest controller regardless of capacity and thus obtain a low latency. On the runs in which both placements are feasible, \method{} lowers $f_1$ by 5.42\% and $f_3$ by 17.05\% (Wilcoxon $p<10^{-8}$ for both).
+
+Fig.~\ref{fig:networks} resolves $f_3$ and protection survival by network. \method{} has the lower $f_3$ on nine of the ten networks; the exception is case39, where LA-EAACO reaches 0.161 against 0.166. On case14 and case39, protection survival is below 0.15 for all methods because few protection buses have a second controller within their deadline, and the higher values of LA-EAACO there coincide with its lower feasibility. The largest differences occur on case118, Deltacom, and Ion, where protection survival rises from 0.451, 0.477, and 0.354 to 0.748, 0.640, and 0.550.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_networks.pdf}
+  \caption{Per-network means over $K$ and 30 seeds after 1,000 evaluations. (a)~Expected criticality-weighted unserved demand $f_3$ after a single controller failure (lower is better). (b)~Share of protection demand with an admissible backup, which is served whichever single controller fails (higher is better).}
+  \label{fig:networks}
+\end{figure*}
+
+The comparison with LA-EAACO (CR model) isolates the search from the formulation. That method uses the LA-EAACO search with the proposed decoder and objectives, and its $f_3$ differs from that of \method{} by only 1.09\%, which is not significant (Table~\ref{tab:tests}). The reduction in unserved demand is therefore a consequence of the formulation: placements found when $f_3$ and the backup constraints are part of the problem protect more critical demand than placements found when resilience is evaluated afterwards. Table~\ref{tab:pooled} shows the same pattern for all nine methods run under their original objectives: their feasibility rates lie between 0.769 and 0.786, against 0.886 to 0.898 for the methods on the proposed model that use the failure-planned decoder, and every method on the proposed model, including random search, has a better Friedman mean rank on hypervolume than every method under original objectives. One original-objective method, EAACO, attains an $f_3$ equal to that of \method{} (0.0873), but at a mean $f_1$ of 6.88~ms and a feasibility rate of 0.769.
+
+\subsection{Comparison of search methods}\label{sec:res-search}
+
+The first five rows of Table~\ref{tab:tests} compare methods that share the proposed model and decoder. \method{} obtains the lowest criticality-weighted latency, 1.21\% to 2.66\% below the five baselines, with Holm-adjusted significance in every comparison and cell wins between 44 and 58 of 75. On hypervolume, the differences lie between $-0.54\%$ and $+0.01\%$ and none is significant; the pooled means in Table~\ref{tab:pooled} place NSGA-II (0.6811), SA-RF (0.6806), and SMS-EMOA (0.6801) slightly above \method{} (0.6777), whereas \method{} has the best Friedman mean rank among all 22 methods (5.69, followed by SA-RF with 6.14). The two summaries differ because the hypervolume of \method{} is lower than that of NSGA-II by 0.022 on Abilene and by 0.031 on G\'EANT, the two smallest backbone networks, and higher on five of the remaining eight networks; the mean is more sensitive to these two networks than the ranks are. On $f_3$, \method{} is better than SA-RF by 1.56\% and worse than MOEA/D by 1.20\%, both significant, and not significantly different from the other three baselines. No load-imbalance comparison is significant in the post hoc family.
+
+\begin{table*}[t]
+\centering
+\caption{Pooled means over 2,250 runs per method after 1,000 evaluations: feasibility rate, hypervolume (HV), objectives of the selected solution, protection demand served after any single failure (Prot.), median optimality gap of $f_1$ on the 308 instances with a proven optimum, and median run time per run.}
+\label{tab:pooled}
+\small
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Method & Feasible & HV & $f_1$ (ms) & $f_2$ & $f_3$ & Prot. & Gap (\%) & Time (s) \\
+\midrule
+\multicolumn{9}{@{}l}{\emph{Proposed model}} \\
+\method{} & 0.889 & 0.6777 & 5.590 & 1.291 & 0.0874 & 0.595 & 0.78 & 5.83 \\
+\method{}+FS & 0.890 & 0.6773 & 5.591 & 1.301 & 0.0877 & 0.595 & 0.99 & 5.38 \\
+\quad w/o pre-screening & 0.891 & 0.6750 & 5.692 & 1.350 & 0.0885 & 0.577 & 3.08 & 4.59 \\
+\quad w/o criticality heuristic & 0.886 & 0.6749 & 5.591 & 1.305 & 0.0875 & 0.591 & 0.85 & 5.41 \\
+\quad w/o coverage seeds & 0.889 & 0.6764 & 5.590 & 1.301 & 0.0878 & 0.596 & 0.92 & 5.32 \\
+\quad w/o failure-planned decoder & 0.857 & 0.6459 & 5.656 & 1.315 & 0.0875 & 0.593 & 1.75 & 3.16 \\
+\method{} (v1) & 0.891 & 0.6762 & 5.654 & 1.308 & 0.0878 & 0.587 & 2.36 & 4.88 \\
+LA-EAACO (CR model) & 0.893 & 0.6769 & 5.676 & 1.303 & 0.0880 & 0.583 & 2.60 & 5.30 \\
+NSGA-II & 0.897 & 0.6811 & 5.697 & 1.325 & 0.0886 & 0.587 & 2.62 & 5.90 \\
+MOEA/D & 0.892 & 0.6771 & 5.653 & 1.295 & 0.0878 & 0.595 & 2.11 & 4.80 \\
+SMS-EMOA & 0.896 & 0.6801 & 5.698 & 1.310 & 0.0881 & 0.592 & 3.09 & 5.99 \\
+SA-RF & 0.895 & 0.6806 & 5.651 & 1.317 & 0.0893 & 0.580 & 1.76 & 46.59 \\
+Random & 0.898 & 0.6714 & 5.935 & 1.438 & 0.0928 & 0.549 & 8.56 & 5.88 \\
+\midrule
+\multicolumn{9}{@{}l}{\emph{Original objectives, re-scored in the proposed model}} \\
+LA-EAACO & 0.779 & 0.6517 & 5.938 & 1.477 & 0.1081 & 0.491 & -- & 1.62 \\
+EAACO & 0.769 & 0.6390 & 6.884 & 1.565 & 0.0873 & 0.581 & -- & 1.52 \\
+EAACO+ & 0.776 & 0.6457 & 6.227 & 1.454 & 0.1004 & 0.534 & -- & 1.53 \\
+EAACO++ & 0.781 & 0.6506 & 6.229 & 1.486 & 0.1032 & 0.515 & -- & 1.55 \\
+Standard-ACO & 0.774 & 0.6344 & 6.472 & 1.429 & 0.0938 & 0.553 & -- & 0.45 \\
+ACO-CP & 0.786 & 0.6260 & 6.746 & 1.782 & 0.1201 & 0.429 & -- & 0.44 \\
+HACA & 0.781 & 0.6345 & 6.674 & 1.607 & 0.1049 & 0.492 & -- & 0.45 \\
+IACO-LB & 0.777 & 0.6345 & 7.001 & 1.606 & 0.0942 & 0.534 & -- & 1.53 \\
+PSO-CPP & 0.780 & 0.6445 & 6.294 & 1.474 & 0.1025 & 0.519 & -- & 1.57 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The feasibility rates of the methods that use the failure-planned decoder, between 0.886 and 0.898, are bounded by the instances themselves. Of the 375 instances with integer-programming references, 9.1\% admit no capacity-feasible placement at all, and of the 43 infeasible runs of \method{} on these seeds, 34 fall on such instances.
+
+The exact references show how close the searches come to the $f_1$ optimum. The median gap of \method{} is 0.78\%, against 1.76\% for SA-RF, 2.11\% for MOEA/D, 2.60\% for LA-EAACO (CR model), 2.62\% for NSGA-II, and 3.09\% for SMS-EMOA. Fig.~\ref{fig:gapk} resolves the gap by $K$. All methods find the optimum for $K=2$, and the gap grows with $K$ as the number of placements grows. \method{} has the smallest median gap for every $K$ from 3 to 8; for $K=9$, SA-RF (8.28\%) and MOEA/D (8.81\%) are below \method{} (9.10\%).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig4_gap_by_K.pdf}
+  \caption{Median gap between the lowest feasible $f_1$ in the archive and the integer-programming optimum, by number of controllers (seeds 1000--1004, instances with a proven optimum, 1,000 evaluations).}
+  \label{fig:gapk}
+\end{figure}
+
+\subsection{Ablation study}\label{sec:ablation}
+
+The ablations in Table~\ref{tab:pooled} remove one component at a time from the frozen configuration \method{}+FS. Replacing the failure-planned decoder with nearest assignment, load repair, and capacity-only backups has the largest effect: the feasibility rate falls from 0.890 to 0.857 and the hypervolume from 0.677 to 0.646. The $f_3$ of the selected solution is not higher (0.0875), because the search still optimises $f_3$ as evaluated with the true weights and deadlines; the decoder's contribution lies in feasibility, in the quality of the archive, and in $f_1$ (5.656 against 5.591~ms). Removing pre-screening has the largest effect among the search components: $f_1$ rises by 1.8\% to 5.692~ms, the median optimality gap from 0.99\% to 3.08\%, and protection survival falls from 0.595 to 0.577. Removing the criticality-weighted heuristic lowers the hypervolume from 0.6773 to 0.6749 and leaves the other measures nearly unchanged, and removing the coverage seeds has no material effect after 1,000 evaluations. Removing the failure-guided swap, which yields \method{}, leaves feasibility and protection survival within 0.001 of their values and slightly improves hypervolume, $f_2$, $f_3$, and the optimality gap. For this reason the swap is not part of the presented method. The v1 configuration, which lacks pre-screening and alternates the swap with random local moves, has a median gap of 2.36\%, close to that of the configuration without pre-screening.
+
+\subsection{Post hoc analyses}\label{sec:posthoc}
+
+Two further analyses were specified after the blind study, in an addendum to the protocol written before they were run. They address whether the protection gain depends on the criticality classes or only on planning backups, and whether it depends on the fixed model parameters. Both are exploratory.
+
+\paragraph{Planned backups without criticality.} Failure-foresight placement plans a backup controller with reserved capacity for every switch but treats all switches alike \cite{killi2017capacitated,papasani2024enhanced}. Two formulations of this kind were constructed within the proposed model: FF-W sets every switch weight to one and keeps the class deadlines, and FF-U also replaces the class deadlines by a single deadline, the 0.30 quantile of the path costs. Both retain the per-failure emergency capacity~\eqref{eq:c-bcap} and the decoder structure, and both are searched by \method{} with 1,000 evaluations on all 75 cells and 30 seeds, so that only the formulation differs. Each selects its compromise by its own objectives, and its selection and archive are re-scored in the proposed model.
+
+Table~\ref{tab:ff} shows that \method{} is better than both formulations on every measure, with all ten comparisons significant after Holm correction. Relative to FF-W and FF-U, it lowers $f_3$ by 4.51\% and 8.22\% and raises protection survival from 0.540 and 0.521 to 0.595; its hypervolume is higher by 3.19\% and 3.63\%, and its feasibility rate is 0.889 against 0.862 and 0.860. The pooled $f_3$ of FF-W (0.0879) is much closer to that of \method{} (0.0874) than to that of LA-EAACO under its original objectives (0.1081). Most of the reduction in unserved demand relative to LA-EAACO is therefore obtained by planning backups per failure scenario inside the search; the criticality classes add a smaller but consistent reduction of $f_3$, won in 55 of 75 cells against FF-W, and a larger gain in protection survival, because emergency capacity and short backup paths are directed to protection switches.
+
+\begin{table*}[t]
+\centering
+\caption{Post hoc comparison with failure-foresight-type formulations (all 75 cells, 30 seeds, 1,000 evaluations, CR-EAACO search for all three). FF-W: switch weights set to one, class deadlines kept; FF-U: weights set to one and a single deadline. Upper block: pooled means in the proposed model. Lower block: mean relative difference (\%) of \method{} over 30 seed blocks, standard deviation in parentheses, positive values favour \method{}; $^\ast$: significant after Holm correction over the ten tests.}
+\label{tab:ff}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & Feasible & $f_3$ & Prot. & HV & $f_1$ (ms) & $f_2$ \\
+\midrule
+\method{} & 0.889 & 0.0874 & 0.595 & 0.6777 & 5.590 & 1.291 \\
+FF-W & 0.862 & 0.0879 & 0.540 & 0.6514 & 5.792 & 1.350 \\
+FF-U & 0.860 & 0.0922 & 0.521 & 0.6481 & 5.751 & 1.366 \\
+\midrule
+vs FF-W & -- & $4.51^\ast$ (2.12) & $14.70^\ast$ (4.07) & $3.19^\ast$ (2.12) & $1.44^\ast$ (1.69) & $3.46^\ast$ (1.85) \\
+vs FF-U & -- & $8.22^\ast$ (1.99) & $19.17^\ast$ (5.69) & $3.63^\ast$ (2.37) & $1.73^\ast$ (1.64) & $4.67^\ast$ (1.86) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{Sensitivity to the model parameters.} The class weights, deadline quantiles, and capacity factors were varied one at a time on six networks, $K\in\{3,5,7\}$, and ten seeds. In each setting \method{} was searched and scored in the varied model, and the LA-EAACO placements of the blind study were re-scored in the same model. Table~\ref{tab:sens} reports the results. The reduction of $f_3$ ranges from 13.5\% with weights 2/1.5/1 to 24.1\% with the tightest deadlines, with Wilcoxon $p=0.002$, the smallest value attainable with ten seeds, in every setting, and \method{} has the lower $f_3$ in at least 15 of the 18 cells. The reduction is larger in the base setting on this subset (18.1\%) than on all networks (12.4\%) because the subset excludes the smallest networks, in which few switches have an on-time backup under any placement. The effect grows with the protection weight and with the tightness of the deadlines, the conditions under which the class differences matter most, and it persists when the normal or emergency capacity margin is changed.
+
+\begin{table*}[t]
+\centering
+\caption{Post hoc sensitivity of the formulation effect: \method{} searched and scored in each model setting against LA-EAACO placements (original objectives) re-scored in the same setting. Six networks (case118, case300, G\'EANT, Deltacom, Ion, Chinanet), $K\in\{3,5,7\}$, 10 seeds; one parameter changed at a time from the base setting (weights 4/2/1, quantiles 0.15/0.30/0.50, $\rho^{\mathrm{n}}=1.03$, $\rho^{\mathrm{e}}=1.25$). $\Delta f_3$: mean relative reduction over seed blocks (Wilcoxon $p=0.002$ in every setting); cells: cells in which \method{} has the lower mean $f_3$.}
+\label{tab:sens}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{$f_3$} & & & \multicolumn{2}{c}{Prot.} \\
+\cmidrule(lr){2-3}\cmidrule(lr){6-7}
+Setting & \method{} & LA & $\Delta f_3$ (\%) & Cells & \method{} & LA \\
+\midrule
+Base setting & 0.0559 & 0.0719 & 18.1 & 17/18 & 0.744 & 0.612 \\
+Weights 2/1.5/1 & 0.0549 & 0.0672 & 13.5 & 15/18 & 0.706 & 0.619 \\
+Weights 8/4/1 & 0.0568 & 0.0756 & 20.1 & 17/18 & 0.758 & 0.612 \\
+Quantiles 0.10/0.20/0.40 & 0.0863 & 0.1175 & 24.1 & 18/18 & 0.527 & 0.293 \\
+Quantiles 0.20/0.40/0.60 & 0.0401 & 0.0494 & 14.5 & 15/18 & 0.807 & 0.716 \\
+$\rho^{\mathrm{n}}=1.10$ & 0.0564 & 0.0735 & 20.0 & 17/18 & 0.750 & 0.614 \\
+$\rho^{\mathrm{e}}=1.10$ & 0.0669 & 0.0829 & 15.5 & 17/18 & 0.706 & 0.583 \\
+$\rho^{\mathrm{e}}=1.50$ & 0.0531 & 0.0689 & 18.0 & 16/18 & 0.756 & 0.622 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Evaluation budget}\label{sec:sensitivity}
+
+The search parameters are inherited from LA-EAACO and were not tuned; the model parameters were examined in Section~\ref{sec:posthoc}. The search parameter varied in the blind study is the evaluation budget. Fig.~\ref{fig:budget} shows hypervolume and median optimality gap after 250, 500, and 1,000 evaluations. With 250 evaluations, \method{} has the highest mean hypervolume of all methods (0.6719, against at most 0.6697 for SA-RF) and a median gap of 1.45\%, against 3.78\% to 7.31\% for the other methods shown. The baselines improve more between 250 and 1,000 evaluations, and NSGA-II and SA-RF overtake \method{} on mean hypervolume at 500 evaluations. On the optimality gap \method{} remains ahead at every budget. The advantage at small budgets comes mainly from pre-screening, which lets each true evaluation be spent on the most promising of 16 constructed placements; without it, the gap after 250 evaluations is 3.78\%.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig5_budget.pdf}
+  \caption{Anytime behaviour. (a)~Mean hypervolume over 2,250 runs. (b)~Median gap to the integer-programming optimum of $f_1$ (seeds 1000--1004).}
+  \label{fig:budget}
+\end{figure}
+
+\subsection{Run time and scalability}\label{sec:scalability}
+
+Table~\ref{tab:runtime} reports median run times per network. Run time grows with the network size $n$, the number of candidate sites $m$, and the range of $K$; it is largest on case300 ($n=300$, $m=69$), where a run of \method{} takes 17.1~s for 1,000 evaluations. \method{} is slower than MOEA/D, NSGA-II, and SMS-EMOA on the smaller networks, by a factor of about three on case14 and Abilene, because pre-screening constructs and scores 16 placements per evaluation; on the largest networks, where the decoder dominates, the methods on the proposed model take similar times, and on case300 \method{} is faster than NSGA-II and SMS-EMOA. SA-RF is slower than \method{} on every network except case14, by a factor of up to 18.5 on Abilene, because it refits the random forest in every cycle. The methods under original objectives are faster because their evaluation uses nearest assignment instead of an LP; LA-EAACO takes 6.2~s on case300.
+
+\begin{table}[t]
+\centering
+\caption{Median wall-clock time per run (s) for 1,000 evaluations, by network. LA (CR): LA-EAACO on the proposed model; LA (orig.): LA-EAACO under its original objectives.}
+\label{tab:runtime}
+\footnotesize
+\setlength{\tabcolsep}{1.8pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Network & \method{} & \makecell{LA\\(CR)} & \makecell{MOEA\\/D} & \makecell{NSGA\\-II} & \makecell{SMS-\\EMOA} & SA-RF & \makecell{LA\\(orig.)} \\
+\midrule
+case14 & 1.37 & 0.31 & 0.53 & 0.46 & 0.42 & 0.49 & 1.03 \\
+case39 & 2.36 & 0.91 & 0.94 & 1.27 & 1.35 & 4.13 & 1.34 \\
+case118 & 8.51 & 8.14 & 7.62 & 8.58 & 8.76 & 44.09 & 1.83 \\
+case300 & 17.11 & 20.38 & 17.43 & 21.47 & 21.43 & 57.84 & 6.17 \\
+Abilene & 2.49 & 0.94 & 0.90 & 1.40 & 1.41 & 46.13 & 0.87 \\
+G\'EANT & 4.14 & 3.24 & 2.63 & 4.16 & 4.29 & 33.40 & 1.02 \\
+Hibernia & 7.61 & 6.19 & 5.98 & 6.37 & 6.28 & 41.70 & 1.43 \\
+Deltacom & 9.81 & 8.00 & 7.62 & 8.36 & 8.30 & 55.13 & 2.06 \\
+Ion & 10.56 & 8.60 & 8.06 & 8.80 & 8.96 & 53.32 & 2.17 \\
+Chinanet & 5.77 & 5.24 & 4.80 & 5.81 & 5.69 & 37.75 & 1.34 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Packet-level evaluation}\label{sec:ns3}
+
+The model evaluates placements through path costs and capacity limits. To check whether the differences persist when control messages are queued and lost, the placements selected in the blind study were simulated in ns-3 \cite{riley2010ns3}, version 3.44. Emulation with Mininet was not possible on the available cloud hosts, which do not grant the network administration capabilities that it requires.
+
+\paragraph{Simulation set-up.} Four networks (G\'EANT, Deltacom, Ion, and case118) with $K=5$ and the first five evaluation seeds were simulated for five methods: \method{}, MOEA/D, NSGA-II, SA-RF, and LA-EAACO under its original objectives, giving 100 placements. Every link is a point-to-point link of 1~Gbit/s whose propagation delay equals its model cost, and routes follow the shortest delay. Each switch sends 200-byte User Datagram Protocol (UDP) control messages to its controller at a rate proportional to its mean demand. Each controller is attached by an access link that serves one message in 0.2~ms, and message rates are scaled so that an evenly loaded controller is 60\% busy in normal operation. For each placement, normal operation and the steady state after the failure of each of the five controllers were simulated, which gives 600 simulations with 2~s of traffic each. After a failure, switches of methods on the proposed model move to their planned backup, or to the nearest survivor if they have none; switches of LA-EAACO move to the nearest survivor. Controller capacity is not re-provisioned after a failure, so that overload appears as queueing delay and loss. Failure detection is not simulated, since it would add the same delay for every method. Delay is measured per switch by the flow monitor and compared with the class deadline $D_i$.
+
+\paragraph{Results.} Fig.~\ref{fig:ns3} summarises the simulations. In normal operation, the criticality-weighted mean control delay is 4.12~ms for \method{}, between 4.14 and 4.22~ms for MOEA/D, NSGA-II, and SA-RF, and 4.51~ms for LA-EAACO; the share of protection demand within its deadline is 0.852 for \method{}, between 0.837 and 0.862 for the other methods on the proposed model, and 0.678 for LA-EAACO. LA-EAACO has the lowest 95th-percentile delay in normal operation (10.4~ms against 12.5~ms for \method{}). After a single failure, the weighted delay is 50.7~ms for \method{}, 51.6 to 53.3~ms for the other methods on the proposed model, and 77.7~ms for LA-EAACO; message loss is 2.55\% for \method{}, 2.35\% to 2.60\% for the other methods on the proposed model, and 3.84\% for LA-EAACO. Thus the packet-level results reproduce the pattern of the model evaluation: differences among search methods on the proposed model are small, and the main difference is between the proposed formulation and the formulation that evaluates resilience afterwards. The largest effect occurs on G\'EANT, where the post-failure weighted delay is 32.5~ms for \method{} and 95.5~ms for LA-EAACO. These results come from five seeds per network and are descriptive; no significance test was specified for them.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig6_ns3.pdf}
+  \caption{Packet-level simulation in ns-3 (G\'EANT, Deltacom, Ion, and case118; $K=5$; five seeds). (a)~Criticality-weighted mean control-message delay (logarithmic scale). (b)~Share of protection demand delivered within its deadline. (c)~Message loss. ``After single failure'' averages over the failures of each of the five controllers.}
+  \label{fig:ns3}
+\end{figure*}
