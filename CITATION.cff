@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the associated manuscript."
+title: "CR-EAACO: criticality- and failure-aware SDN controller placement for smart grids"
+type: software
+version: 1.0.0
+date-released: 2026-12-17
+authors:
+  - family-names: Hadi
+    given-names: Ammar Abdulateef
+  - family-names: Rusli
+    given-names: Mohd Ezanee
+  - family-names: Yussof
+    given-names: Salman
+repository-code: "https://github.com/asdshamar2013-af/CR-EAACO"
+
